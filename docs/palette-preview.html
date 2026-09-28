@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Field Flowers — Vista previa de paleta (finale)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..900&family=Newsreader:ital,opsz,wght@0,6..72,300..600;1,6..72,300..600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --skyTop:#3D3357; --skyHorizon:#E8824F; --sun:#FFC978; --fog:#C99A95;
+    --ground:#66763C; --path:#B78D66; --shade:#2E2447;
+    --sunflower:#F2B705; --sunflower-c:#6B3F10; --daisy:#FFD84A; --daisy-c:#E07B1A;
+    --tulip:#FFBE1E; --leaf:#57702E; --glove:#FFFBF0; --ink:#2E2447;
+  }
+  *{box-sizing:border-box;margin:0}
+  body{background:#1b1830;color:var(--ink);font-family:"Newsreader",Georgia,serif;padding:32px 16px 64px}
+  .wrap{max-width:960px;margin:0 auto}
+  h1{font-family:"Fraunces",serif;font-weight:600;font-size:clamp(1.6rem,4vw,2.4rem);color:#FFFBF0;letter-spacing:-.01em;margin-bottom:6px}
+  h1 em{font-style:italic;font-weight:400}
+  .sub{color:#F6C79E;font-size:.95rem;margin-bottom:24px}
+  .card{background:#FFFBF0;border-radius:18px;padding:20px;margin-bottom:20px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+  .card h2{font-family:"Fraunces",serif;font-size:1.05rem;margin-bottom:12px;letter-spacing:.02em}
+  .swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+  .sw{border-radius:12px;overflow:hidden;border:1px solid rgba(46,36,71,.15)}
+  .sw i{display:block;height:64px}
+  .sw div{padding:8px 10px;font-size:.78rem;line-height:1.35}
+  .sw b{display:block;font-family:"Fraunces",serif;font-size:.82rem}
+  .sw code{font-size:.74rem;opacity:.75}
+  .sky{height:300px;border-radius:18px;position:relative;overflow:hidden;
+    background:linear-gradient(180deg,var(--skyTop) 0%,#7A5A85 42%,var(--skyHorizon) 78%,var(--fog) 100%);}
+  .sky::after{content:"";position:absolute;inset:0;background:
+    radial-gradient(120% 60% at 50% 108%,rgba(246,199,158,.55),transparent 60%),
+    radial-gradient(140% 90% at 50% -20%,transparent 55%,rgba(46,36,71,.45) 100%);}
+  .sun{position:absolute;left:50%;top:62%;width:110px;height:110px;transform:translate(-50%,-50%);
+    background:radial-gradient(circle,var(--sun) 0 34%,rgba(255,201,120,.55) 42%,transparent 70%);border-radius:50%}
+  .skylabel{position:absolute;left:14px;bottom:10px;color:#FFFBF0;font-size:.75rem;letter-spacing:.06em;text-transform:uppercase;opacity:.9;z-index:2}
+  .strip{display:flex;height:74px;border-radius:0 0 18px 18px;overflow:hidden;margin-top:-18px;position:relative;z-index:1}
+  .strip .g{flex:1;background:var(--ground);display:flex;align-items:center;justify-content:center;color:#FFFBF0;font-size:.75rem;letter-spacing:.05em}
+  .strip .p{width:32%;background:var(--path);display:flex;align-items:center;justify-content:center;color:var(--ink);font-size:.75rem;letter-spacing:.05em}
+  .flowers{display:flex;gap:18px;align-items:flex-end;justify-content:space-around;padding:26px 10px 8px;flex-wrap:wrap}
+  .f{text-align:center;font-size:.75rem;letter-spacing:.04em}
+  .f svg{display:block;margin:0 auto 8px;filter:drop-shadow(0 6px 10px rgba(46,36,71,.3))}
+  .finale{border-radius:18px;overflow:hidden;position:relative;text-align:center;
+    background:linear-gradient(180deg,#3D3357 0%,#6A4C74 45%,#E8824F 82%,#C99A95 100%);padding:90px 24px 110px}
+  .finale::after{content:"";position:absolute;inset:0;background:
+    radial-gradient(62% 46% at 50% 56%,rgba(46,36,71,.55),transparent 70%),
+    radial-gradient(90% 70% at 50% 100%,rgba(46,36,71,.35),transparent 65%);pointer-events:none}
+  .finale .msg{position:relative;z-index:2;font-family:"Newsreader",serif;font-style:italic;font-weight:400;
+    font-size:clamp(1.15rem,2.6vw,1.65rem);line-height:1.4;letter-spacing:.005em;color:#FFFBF0;max-width:34ch;margin:0 auto;
+    text-shadow:0 1px 3px rgba(46,36,71,.8),0 2px 24px rgba(46,36,71,.6)}
+  .finale .title{position:relative;z-index:2;font-family:"Fraunces",serif;font-weight:560;font-variation-settings:"SOFT" 60,"WONK" 1;
+    font-size:clamp(2rem,6vw,3.4rem);line-height:1.05;letter-spacing:-.015em;color:#FFFBF0;margin-bottom:18px;
+    text-shadow:0 2px 30px rgba(46,36,71,.6)}
+  .finale .btn{position:relative;z-index:2;display:inline-block;margin-top:26px;font-family:"Newsreader",serif;font-size:.85rem;
+    letter-spacing:.14em;text-transform:uppercase;color:#FFFBF0;border:1px solid rgba(255,251,240,.7);border-radius:999px;padding:10px 22px}
+  .note{font-size:.8rem;color:#8d87a5;margin-top:14px}
+  .note light{color:#F6C79E}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Paleta finale <em>— resplandor tardío</em></h1>
+  <p class="sub">Solo aprobación visual. Tokens → <code>journey.config.ts</code>. Tipografía recomendada: Fraunces + Newsreader.</p>
+
+  <div class="card">
+    <h2>Swatches — base (6) + derivados</h2>
+    <div class="swatches">
+      <div class="sw"><i style="background:#4A4074"></i><div><b>Dusk / skyTop</b><code>#4A4074 · cenit (rampa 5B→3D)</code></div></div>
+      <div class="sw"><i style="background:#F0A058"></i><div><b>Ember / skyHorizon</b><code>#F0A058 · horizonte (rampa F7→E8)</code></div></div>
+      <div class="sw"><i style="background:#FFC82E"></i><div><b>Butter / sun base</b><code>#FFC82E · sol + familia pétalo</code></div></div>
+      <div class="sw"><i style="background:#F6C79E"></i><div><b>Haze / fog</b><code>#F6C79E · niebla (→#C99A95 finale)</code></div></div>
+      <div class="sw"><i style="background:#7E9648"></i><div><b>Olive / ground</b><code>#7E9648 · suelo (→#66763C)</code></div></div>
+      <div class="sw"><i style="background:#DDB07D"></i><div><b>Sand / path</b><code>#DDB07D · camino (→#B78D66)</code></div></div>
+      <div class="sw"><i style="background:#2E2447"></i><div><b>Shade / shadowTint + texto</b><code>#2E2447 · sombras, nunca negro</code></div></div>
+      <div class="sw"><i style="background:#F2B705"></i><div><b>Girasol</b><code>#F2B705 · centro #6B3F10</code></div></div>
+      <div class="sw"><i style="background:#FFD84A"></i><div><b>Margarita</b><code>#FFD84A · centro #E07B1A</code></div></div>
+      <div class="sw"><i style="background:#FFBE1E"></i><div><b>Tulipán</b><code>#FFBE1E</code></div></div>
+      <div class="sw"><i style="background:#57702E"></i><div><b>Hoja / tallo</b><code>#57702E · tallo #4E6A2A</code></div></div>
+      <div class="sw"><i style="background:#FFFBF0;border-bottom:1px solid #ddd"></i><div><b>Guante</b><code>#FFFBF0 · puño #EDD9B4</code></div></div>
+    </div>
+  </div>
+
+  <div class="card" style="padding:0;overflow:hidden">
+    <div class="sky"><div class="sun"></div><span class="skylabel">skyTop → skyHorizon + fog · finale</span></div>
+    <div class="strip"><div class="g">ground #66763C</div><div class="p">path #B78D66</div></div>
+  </div>
+
+  <div class="card">
+    <h2>Flores — formas simples de color</h2>
+    <div class="flowers">
+      <div class="f">
+        <svg width="110" height="110" viewBox="0 0 100 100"><g><ellipse cx="50" cy="50" rx="34" ry="12" fill="#F2B705"/><ellipse cx="50" cy="50" rx="34" ry="12" fill="#F2B705" transform="rotate(45 50 50)"/><ellipse cx="50" cy="50" rx="34" ry="12" fill="#F2B705" transform="rotate(90 50 50)"/><ellipse cx="50" cy="50" rx="34" ry="12" fill="#F2B705" transform="rotate(135 50 50)"/><circle cx="50" cy="50" r="14" fill="#6B3F10"/><rect x="48" y="62" width="4" height="26" fill="#4E6A2A"/><ellipse cx="40" cy="80" rx="10" ry="5" fill="#57702E" transform="rotate(-25 40 80)"/></g></svg>
+        Girasol #F2B705
+      </div>
+      <div class="f">
+        <svg width="110" height="110" viewBox="0 0 100 100"><g><ellipse cx="50" cy="50" rx="30" ry="9" fill="#FFD84A"/><ellipse cx="50" cy="50" rx="30" ry="9" fill="#FFD84A" transform="rotate(30 50 50)"/><ellipse cx="50" cy="50" rx="30" ry="9" fill="#FFD84A" transform="rotate(60 50 50)"/><ellipse cx="50" cy="50" rx="30" ry="9" fill="#FFD84A" transform="rotate(90 50 50)"/><ellipse cx="50" cy="50" rx="30" ry="9" fill="#FFD84A" transform="rotate(120 50 50)"/><ellipse cx="50" cy="50" rx="30" ry="9" fill="#FFD84A" transform="rotate(150 50 50)"/><circle cx="50" cy="50" r="10" fill="#E07B1A"/><rect x="48" y="60" width="4" height="28" fill="#4E6A2A"/></g></svg>
+        Margarita #FFD84A
+      </div>
+      <div class="f">
+        <svg width="110" height="110" viewBox="0 0 100 100"><g><path d="M35 30 Q35 62 50 66 Q65 62 65 30 L58 38 L50 28 L42 38 Z" fill="#FFBE1E"/><path d="M42 38 L50 28 L50 66 Q42 62 42 38" fill="#EFA90F"/><rect x="48" y="66" width="4" height="22" fill="#4E6A2A"/><path d="M48 78 Q34 74 30 62 Q44 64 48 78" fill="#57702E"/><path d="M52 82 Q64 80 68 70 Q56 70 52 82" fill="#57702E"/></g></svg>
+        Tulipán #FFBE1E
+      </div>
+      <div class="f">
+        <svg width="110" height="110" viewBox="0 0 100 100"><g><ellipse cx="50" cy="42" rx="20" ry="24" fill="#FFFBF0" stroke="#EDD9B4" stroke-width="3"/><rect x="30" y="26" width="10" height="22" rx="5" fill="#FFFBF0" stroke="#EDD9B4" stroke-width="2"/><rect x="43" y="22" width="10" height="24" rx="5" fill="#FFFBF0" stroke="#EDD9B4" stroke-width="2"/><rect x="56" y="26" width="10" height="22" rx="5" fill="#FFFBF0" stroke="#EDD9B4" stroke-width="2"/><rect x="36" y="64" width="28" height="12" rx="4" fill="#EDD9B4"/></g></svg>
+        Guante #FFFBF0
+      </div>
+    </div>
+  </div>
+
+  <div class="finale">
+    <div class="title">¿Me das la mano?</div>
+    <p class="msg">Yuli, que lo nuestro sea como estas flores amarillas: que crezca, que siempre busque la luz y que siga floreciendo año tras año.</p>
+    <span class="btn">Volver a empezar</span>
+  </div>
+  <p class="note">Mensaje en Newsreader Italic marfil sobre scrim oscuro (sin caja ni modal). Título en Fraunces 560 WONK. Contraste mensaje ≥ 7:1 sobre el scrim.</p>
+</div>
+</body>
+</html>
