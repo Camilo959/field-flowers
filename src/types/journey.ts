@@ -1,0 +1,69 @@
+export type Vec3 = [number, number, number];
+
+export type JourneyStage = "intro" | "hand" | "walking" | "handoff" | "bouquet";
+
+/** Para agregar un tipo: ampliar esta unión + receta + registry. */
+export type FlowerType = "sunflower" | "daisy" | "tulip";
+
+export type QualityTier = "high" | "medium" | "low";
+
+export interface Atmosphere {
+  skyTop: string;
+  skyHorizon: string;
+  sun: string;
+  fog: string;
+  fogDensity: number;
+  ground: string;
+  path: string;
+  /** Color de las sombras (NO negro): da el look no genérico. */
+  shadowTint: string;
+  sunIntensity: number;
+  ambientIntensity: number;
+}
+
+export interface Chapter {
+  id: string;
+  flower: FlowerType;
+  /** Rango de progreso [0..1] sobre la curva. Ordenados y sin solaparse. */
+  range: [number, number];
+  /** Cantidad objetivo en calidad alta/escritorio. Se escala por QualityTier. */
+  count: number;
+  /** Distancia lateral (m) al eje del camino donde se dispersan las flores. */
+  spread: { min: number; max: number };
+  atmosphere: Atmosphere;
+  /** Flores "héroe" de este campo que terminan en el ramo. */
+  bouquetCount: number;
+  ambient?: { pollen?: number; wind?: number };
+  /** Frase opcional en el mundo. Apagada por defecto. */
+  caption?: string;
+}
+
+export interface JourneyConfig {
+  recipient: { name: string };
+  path: { controlPoints: Vec3[] };
+  timing: { walkSec: number; handoffSec: number; transitionSec: number };
+  camera: {
+    fov: number;
+    eyeHeight: number;
+    bobAmplitude: number;
+    lookAroundDeg: number;
+  };
+  glove: { fingerCount: 3 | 4; color: string; cuffColor: string };
+  audio: {
+    src: string;
+    volume: number;
+    fadeInSec: number;
+    fadeOutSec: number;
+  } | null;
+  chapters: Chapter[];
+  finale: { atmosphere: Atmosphere };
+  copy: {
+    introTitle: string;
+    finalMessage: string;
+    restartLabel: string;
+    pauseHintDesktop: string;
+    pauseHintTouch: string;
+    muteLabel: string;
+    unmuteLabel: string;
+  };
+}
