@@ -1,8 +1,9 @@
 # Dirección de arte
 
-> Estado: **provisional**. La paleta y la tipografía definitivas salen de las
-> imágenes de `docs/references-img/` (6 referencias). Hasta que el autor las
-> valide, todo lo marcado `TODO(refs)` o `PROVISIONAL(art)` es descartable.
+> Estado: **paleta y tipografía aprobadas**. Derivadas de las 6 imágenes de
+> `docs/references-img/` por colorimetría y análisis tipográfico. El razonamiento,
+> la colorimetría cruda y la vista previa están en `docs/ART_PROPOSAL.md`; las
+> correcciones de implementación, en `docs/DECISIONS.md` (D-016 a D-019).
 > Este archivo no se edita sin que lo pida el autor.
 
 ## 1. Norte
@@ -28,31 +29,67 @@ Siluetas gruesas y redondeadas. Un atardecer cálido que va del dorado al violet
   componentes.**
 - Paleta total: **5–7 colores** base.
 
-## 3. Paleta provisional
+## 3. Paleta
 
-`TODO(refs)` — provisional, taken de `journey.config.ts`.
+**6 colores base + `shadowTint`.** Todos salen de `artAtmospheres` y
+`artFlowers` en `src/content/journey.config.ts` — de ahí hay que leerlos, nunca
+escribirlos en un componente.
 
-| Token | Hex | Uso |
+| Nombre | Hex | Rol (token) | Por qué |
+|---|---|---|---|
+| Dusk | `#4A4074` | `skyTop` (rampa) | Ciruela profundo aclarado: atardecer sin ser morado genérico |
+| Ember | `#F0A058` | `skyHorizon` (rampa) | Melocotón quemado; complementario exacto del verde oliva |
+| Butter | `#FFC82E` | `sun` + familia pétalo | Sol y flor comparten tinte = unidad mundo-flor |
+| Haze | `#F6C79E` | `fog` (rampa) | Niebla cálida que funde el diorama; aclara sin blanquear |
+| Olive | `#7E9648` | `ground` (rampa) | Contrasta con el pétalo por **luminosidad**, no por saturación |
+| Sand | `#DDB07D` | `path` (rampa) | Camino legible entre oliva y niebla; oscurece en el final |
+| Shade | `#2E2447` | `shadowTint` + scrim | Sombra ciruela fría, **nunca `#000`**: doble temperatura en cada frame |
+
+Derivados de flor y guante. No cuentan como base, son tintes de los anteriores:
+
+| Token | Hex | De |
 |---|---|---|
-| `skyTop` | `#5A4A86` | cenit del cielo (cap. 1-2), `#4E3F7A` en tulipanes, `#2F2B5C` en el final |
-| `skyHorizon` | `#F7B267` | horizonte: `#F9B98A` margaritas, `#F29A5E` tulipanes, `#E98F5D` final |
-| `sun` | `#FFD98A` | disco solar; `#FFC978` en el final |
-| `fog` | `#F4C7A1` | niebla: `#F6CDB0`, `#EFB58C`, `#C99A95` en el final |
-| `ground` | `#8FA35E` | suelo: `#9BB068`, `#86995A`, `#6F8555` en el final |
-| `path` | `#E2B98C` | camino de tierra: `#C9A27E` en el final |
-| `shadowTint` | `#4A3552` | color de sombra: `#2E2447` en el final |
+| girasol / centro | `#F2B705` / `#6B3F10` | Butter − luminosidad / tierra medida |
+| margarita / centro | `#FFD84A` / `#E07B1A` | Butter + luz / Ember saturado |
+| tulipán | `#FFBE1E` | entre girasol y margarita: se distingue por silueta, no solo por color |
+| hoja / tallo | `#57702E` / `#4E6A2A` | verdes medidos oscurecidos para recortar sobre Olive |
+| guante / puño | `#FFFBF0` / `#EDD9B4` | marfil cálido, no blanco quirúrgico |
+| texto sobre cielo | `#FFFBF0` | — |
+| scrim de texto | `rgba(46,36,71,.55)` | Shade al 55% |
 
-Derivados de flor, `PROVISIONAL(art)`:
+**Por qué no es genérico:** (1) sombras ciruela frías contra luz ámbar — doble
+temperatura en cada frame; (2) cielo procedural de 2 paradas y niebla densa en
+vez de degradado morado con estrellas; (3) un único amarillo compartido
+sol-flor; (4) hoja oscura sobre suelo claro: profundidad por valor.
 
-| Flor | Pétalo | Centro |
+### 3a. Rampa de atmósfera
+
+Rampa continua, sin saltos. Cada paso cambia el tono ≤ ~8%, así que la
+transición de 3 s interpola linealmente sin salto perceptible.
+
+| | cap. 1 | cap. 2 | cap. 3 | finale |
+|---|---|---|---|---|
+| `skyTop` | `#5B4D88` | `#554A82` | `#484074` | `#3D3357` |
+| `skyHorizon` | `#F7B267` | `#F6A76B` | `#EE9253` | `#E8824F` |
+| `fogDensity` | 0.016 | 0.018 | 0.022 | 0.030 |
+| `sunIntensity` | 2.6 | 2.4 | 2.0 | 1.35 |
+
+### 3b. Legibilidad del texto
+
+Contraste verificado (WCAG, luminancia relativa). **Texto oscuro NO sirve**: falla
+contra el suelo.
+
+| Texto | Fondo | Ratio |
 |---|---|---|
-| Girasol | `#F5B81C` | `#5A3A1A` |
-| Margarita | `#FFD84A` | `#E8891C` |
-| Tulipán | `#FFC21F` | — |
-| Hoja (todas) | `#6E9A4B` | — |
+| `#FFFBF0` sobre scrim `rgba(46,36,71,.55)` | `skyHorizon` cap. 1 | 5.08 |
+| `#FFFBF0` sobre scrim | `skyHorizon` finale | 6.47 |
+| `#FFFBF0` sobre scrim | `ground` cap. 1 | 7.22 |
+| `#FFFBF0` sobre scrim | `ground` finale | 8.83 |
+| `#FFFBF0` directo | `skyTop` finale | 11.22 |
 
-Con eso son 7 colores base + 2 derivados de flor. Dentro del límite de 5–7.
-Al incorporar las referencias: **collapsar a 5–7 reales**, no acumular.
+Regla: **el texto va en marfil, nunca oscuro.** El scrim es elíptico, solo tras
+el texto, difuminado, sin caja ni bordes. `text-shadow` suave en `Shade`.
+Cifras recalculadas sobre la propuesta, ver `docs/DECISIONS.md` (D-019).
 
 ## 4. Recetas de flores
 
@@ -85,13 +122,35 @@ por flor héroe.
 
 ## 7. Tipografía
 
-`TODO(refs)` — provisional: **Fraunces** (Google Fonts, vía `next/font/google`),
-una sola familia, cargada como variable con los ejes `SOFT` y `WONK` para darle
-carácter sin perder legibilidad. Cubre `¿ ¡ á é í ó ú ñ ü`. Máximo 2 familias.
+**Aprobado: 2 familias, el máximo que permite el brief.**
 
-Criterio de elección cuando lleguen las referencias: no Inter/Roboto/Arial, no
-serif genérica de UI, contraste ≥ 4.5:1 sobre el cielo, y que tenga algo que
-decir en un regalo personal.
+| Rol | Familia | Origen | Cómo se usa |
+|---|---|---|---|
+| Display | **Fraunces** | Propuesta del autor, variable con `SOFT` + `WONK` | Título "¿Me das la mano?" |
+| Texto | **Newsreader** | Ref-2 del autor, confianza alta | Cuerpo y mensaje final, en **itálica** |
+
+Ambas vía `next/font/google` en `src/app/fonts.ts`, variables y con
+`subsets: ["latin"]`. Los ejes `SOFT`/`WONK` de Fraunces le dan lo artesanal del
+diorama sin infantilizar el guante. La itálica de Newsreader sostiene un mensaje
+de amor mejor que una sans geométrica.
+
+Se descartó **Plus Jakarta Sans** (Ref-2) por genérica, y con ella toda la lista
+prohibida: Inter, Roboto, Arial, y cualquier serif genérica de UI.
+
+Tratamiento, por uso:
+
+- **Título** — Fraunces 560 con `SOFT 60, WONK 1`, `clamp(2.2rem, 6vw, 3.8rem)`,
+  `line-height 1.05`, `letter-spacing -0.015em`, marfil con sombra en `Shade`.
+- **Mensaje final** — Newsreader *italic* 400, `clamp(1.15rem, 2.6vw, 1.65rem)`,
+  `line-height 1.4`, `max-width 34ch`, marfil sobre el scrim. Aparece por palabras
+  (fade + rise 12 px, 550 ms, stagger 90 ms).
+- **Botón "Volver a empezar"** — 0.85rem, `letter-spacing .14em`, `uppercase`,
+  pill outline `1px rgba(255,251,240,.7)`, sin fondo sólido; aparece con fade
+  800 ms tras 3 s del ramo.
+
+Detalle de implementación: **no declarar `weight` en `next/font` junto a `axes`**
+(revisa `docs/DECISIONS.md`, D-017). Las variables CSS son `--ff-display` y
+`--ff-text`; Tailwind las expone como `font-display` y `font-body`.
 
 ## 8. Atmósfera por capítulo
 

@@ -17,8 +17,20 @@ Antes de cada commit: `npm run lint && npm run typecheck && npm run build`.
       desordenados/solapados, `count <= 0`, `spread` invertido)
 - [x] `git init`, commit `chore: hito 0`, tag `hito-0`
 
-**Pendiente de H0:** nada. La paleta y la tipografía definitivas quedan
-provisionales hasta que se procesen `docs/references-img/` (H5).
+**Pendiente de H0:** nada.
+
+### H0.1 — Paleta y tipografía definitivas ✅
+
+Commit de datos (sin tag: los tags son por hito). Adopta la propuesta de
+`docs/ART_PROPOSAL.md` — 7 tokens, 4 atmósferas, Fraunces + Newsreader — y corrige
+el bug de `next/font` que traía (`weight` + `axes` rompía el build), el peso de
+precarga (309.5 → 180.4 KB) y tres cifras de la tabla de contraste. Detalle en
+`docs/DECISIONS.md` (D-016 a D-019).
+
+- [x] `npm run lint && npm run typecheck && npm run build` en verde
+- [x] `validateConfig` sigue pasando con las 4 atmósferas nuevas
+- [x] H5 conserva su alcance: cielo procedural, niebla, `shadowTint` en la luz y
+      transiciones de atmósfera. Ya no cambia la paleta.
 
 ---
 
@@ -65,10 +77,12 @@ de escala/rotación/tinte, viento en el vertex shader, tiers de calidad.
 **Hecho cuando:** 60 FPS en escritorio, y `?debug` reporta números dentro del
 presupuesto.
 
-## H5 — Pasada de arte *(requiere referencias listas)*
+## H5 — Pasada de arte
 
-Paleta y tipografía finales, cielo procedural, niebla, luz con sombras de color,
-transiciones de atmósfera entre capítulos. **Requiere la aprobación del autor.**
+Cielo procedural (2 paradas + disco solar con halo), niebla exponencial, luz con
+sombras de color, transiciones de atmósfera entre capítulos, viñeta, scrim del
+texto. **La paleta y la tipografía ya están cerradas desde H0.1**; aquí solo se
+implementa el look. Requiere la aprobación del autor sobre el resultado.
 
 ## H6 — Mano guante
 

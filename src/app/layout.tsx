@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { fontFraunces } from "@/app/fonts";
-import { journey } from "@/content/journey.config";
+import { fontDisplay, fontText } from "@/app/fonts";
+import { artFlowers, journey } from "@/content/journey.config";
 import "./globals.css";
 
 // PROVISIONAL(art): metadatos finales en H10.
@@ -13,11 +13,11 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="es" className={fontFraunces.variable}>
+    <html lang="es" className={`${fontDisplay.variable} ${fontText.variable}`}>
       <body
         style={{
           backgroundColor: journey.finale.atmosphere.skyTop,
-          color: journey.chapters[0].atmosphere.sun,
+          color: artFlowers.textOnSky,
         }}
       >
         {children}

@@ -22,11 +22,12 @@ mano, ni cámara, ni audio**: eso empieza en H1.
 | Hito | Contenido | Estado |
 |---|---|---|
 | H0 | Andamiaje y contratos | ✅ |
+| H0.1 | Paleta y tipografía definitivas (datos) | ✅ |
 | H1 | Blockout del mundo (cámara, suelo, camino, niebla) | ⏳ |
 | H2 | Estados, UI y pausa | ⏳ |
 | H3 | Laboratorio de flores (`/lab`) | ⏳ |
 | H4 | Campos instanciados, viento, tiers | ⏳ |
-| H5 | Pasada de arte | ⏳ (requiere referencias) |
+| H5 | Pasada de arte (cielo, niebla, sombras) | ⏳ |
 | H6 | Mano guante | ⏳ |
 | H7 | Entrega y ramo interactivo | ⏳ |
 | H8 | Audio y ambiente | ⏳ |
@@ -119,9 +120,12 @@ gradiente procedural, niebla para esconder el fin del mundo.
 - Cero estética genérica: nada de glassmorphism, degradados morados, botones
   enormes, Inter/Roboto/Arial.
 
-> **Provisional:** la paleta y la tipografía son de relleno hasta que se procesen
-> las 6 imágenes de `docs/references-img/`. Ver
-> [`docs/ART_DIRECTION.md`](docs/ART_DIRECTION.md).
+> **Paleta cerrada desde H0.1:** 6 colores base + `shadowTint`, derivados de las
+> 6 imágenes de `docs/references-img/` por colorimetría. Rampa ciruela→melocotón
+> en 4 atmósferas, un único amarillo compartido entre sol y flor, hoja oscura
+> sobre suelo claro. Tipografía: **Fraunces** (display) + **Newsreader** (texto,
+> en itálica para el mensaje). Ver [`docs/ART_DIRECTION.md`](docs/ART_DIRECTION.md)
+> y [`docs/ART_PROPOSAL.md`](docs/ART_PROPOSAL.md).
 
 ## Reglas de rendimiento
 

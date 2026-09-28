@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+@theme {
+  --font-display: var(--ff-display), Georgia, "Times New Roman", serif;
+  --font-body: var(--ff-text), Georgia, "Times New Roman", serif;
+}
+
 html,
 body {
   margin: 0;
@@ -8,7 +13,7 @@ body {
 }
 
 body {
-  font-family: var(--font-fraunces), Georgia, "Times New Roman", serif;
+  font-family: var(--font-body);
   -webkit-font-smoothing: antialiased;
 }
 

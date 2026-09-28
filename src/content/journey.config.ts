@@ -1,18 +1,81 @@
 import type { Atmosphere, JourneyConfig } from "@/types/journey";
 
-// PROVISIONAL(art): reemplazar con la paleta derivada de las referencias.
-const base: Atmosphere = {
-  skyTop: "#5A4A86",
-  skyHorizon: "#F7B267",
-  sun: "#FFD98A",
-  fog: "#F4C7A1",
-  fogDensity: 0.018,
-  ground: "#8FA35E",
-  path: "#E2B98C",
-  shadowTint: "#4A3552",
-  sunIntensity: 2.4,
-  ambientIntensity: 0.55,
+/**
+ * Paleta y atmósferas derivadas de `docs/references-img/` por colorimetría
+ * (k-means k=8, semilla 7) — ver `docs/ART_PROPOSAL.md` y `docs/ART_DIRECTION.md`.
+ * 6 colores base + `shadowTint`. Rampa continua, sin saltos entre capítulos:
+ * `fogDensity` .016→.030 y `sunIntensity` 2.6→1.35.
+ */
+export const artAtmospheres: {
+  chapter1: Atmosphere;
+  chapter2: Atmosphere;
+  chapter3: Atmosphere;
+  finale: Atmosphere;
+} = {
+  chapter1: {
+    skyTop: "#5B4D88",
+    skyHorizon: "#F7B267",
+    sun: "#FFD666",
+    fog: "#F4C7A1",
+    fogDensity: 0.016,
+    ground: "#7E9648",
+    path: "#DDB07D",
+    shadowTint: "#4A3552",
+    sunIntensity: 2.6,
+    ambientIntensity: 0.5,
+  },
+  chapter2: {
+    skyTop: "#554A82",
+    skyHorizon: "#F6A76B",
+    sun: "#FFD166",
+    fog: "#F1BE97",
+    fogDensity: 0.018,
+    ground: "#819A4C",
+    path: "#D6A878",
+    shadowTint: "#41314E",
+    sunIntensity: 2.4,
+    ambientIntensity: 0.55,
+  },
+  chapter3: {
+    skyTop: "#484074",
+    skyHorizon: "#EE9253",
+    sun: "#FFCB66",
+    fog: "#E6AC85",
+    fogDensity: 0.022,
+    ground: "#71813E",
+    path: "#C79C6E",
+    shadowTint: "#352948",
+    sunIntensity: 2.0,
+    ambientIntensity: 0.55,
+  },
+  finale: {
+    skyTop: "#3D3357",
+    skyHorizon: "#E8824F",
+    sun: "#FFC978",
+    fog: "#C99A95",
+    fogDensity: 0.03,
+    ground: "#66763C",
+    path: "#B78D66",
+    shadowTint: "#2E2447",
+    sunIntensity: 1.35,
+    ambientIntensity: 0.65,
+  },
 };
+
+/** Tintes de flor, guante y texto. Derivados de los 6 colores base. */
+export const artFlowers = {
+  sunflower: "#F2B705",
+  sunflowerCenter: "#6B3F10",
+  daisy: "#FFD84A",
+  daisyCenter: "#E07B1A",
+  tulip: "#FFBE1E",
+  leaf: "#57702E",
+  stem: "#4E6A2A",
+  glove: "#FFFBF0",
+  cuff: "#EDD9B4",
+  textOnSky: "#FFFBF0",
+  textScrim: "rgba(46,36,71,.55)",
+} as const;
 
 export const journey: JourneyConfig = {
   recipient: { name: "Yuli" },
@@ -32,7 +95,7 @@ export const journey: JourneyConfig = {
 
   camera: { fov: 55, eyeHeight: 1.6, bobAmplitude: 0.03, lookAroundDeg: 8 },
 
-  glove: { fingerCount: 3, color: "#FFFFFF", cuffColor: "#F4EFE6" },
+  glove: { fingerCount: 3, color: artFlowers.glove, cuffColor: artFlowers.cuff },
 
   // El archivo lo aporta el autor. Si no existe, la experiencia funciona en silencio.
   audio: { src: "/audio/ambient.mp3", volume: 0.5, fadeInSec: 3, fadeOutSec: 2 },
@@ -44,7 +107,7 @@ export const journey: JourneyConfig = {
       range: [0.0, 0.333],
       count: 240,
       spread: { min: 2.2, max: 14 },
-      atmosphere: base,
+      atmosphere: artAtmospheres.chapter1,
       bouquetCount: 5,
       ambient: { pollen: 0.6, wind: 0.5 },
     },
@@ -54,12 +117,7 @@ export const journey: JourneyConfig = {
       range: [0.333, 0.667],
       count: 700,
       spread: { min: 2.2, max: 14 },
-      atmosphere: {
-        ...base,
-        skyHorizon: "#F9B98A",
-        fog: "#F6CDB0",
-        ground: "#9BB068",
-      },
+      atmosphere: artAtmospheres.chapter2,
       bouquetCount: 9,
       ambient: { pollen: 0.4, wind: 0.7 },
     },
@@ -69,32 +127,14 @@ export const journey: JourneyConfig = {
       range: [0.667, 1.0],
       count: 420,
       spread: { min: 2.2, max: 14 },
-      atmosphere: {
-        ...base,
-        skyTop: "#4E3F7A",
-        skyHorizon: "#F29A5E",
-        fog: "#EFB58C",
-        ground: "#86995A",
-        sunIntensity: 2.1,
-      },
+      atmosphere: artAtmospheres.chapter3,
       bouquetCount: 7,
       ambient: { pollen: 0.5, wind: 0.4 },
     },
   ],
 
   finale: {
-    atmosphere: {
-      skyTop: "#2F2B5C",
-      skyHorizon: "#E98F5D",
-      sun: "#FFC978",
-      fog: "#C99A95",
-      fogDensity: 0.03,
-      ground: "#6F8555",
-      path: "#C9A27E",
-      shadowTint: "#2E2447",
-      sunIntensity: 1.4,
-      ambientIntensity: 0.6,
-    },
+    atmosphere: artAtmospheres.finale,
   },
 
   copy: {

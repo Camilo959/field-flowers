@@ -1,6 +1,10 @@
 # Propuesta de dirección de arte — Field Flowers
 
 > Derivada de `docs/references-img/` (6 imágenes). No modifica `journey.config.ts`, recetas, `layout.tsx` ni `ART_DIRECTION.md`. Lista para aprobar y pegar.
+>
+> **Fue adoptada en el commit H0.1.** Antes de copiar cualquier bloque de aquí,
+> lee la [ERRATA](#errata--leída-antes-de-usar-este-documento) del final: el
+> bloque de `fonts.ts` de §5d rompe el build tal como está escrito.
 
 ## PASO 1 — Inventario (2 líneas por imagen)
 
@@ -186,3 +190,92 @@ export const fontText = Newsreader({
 3. Texto marfil `#FFFBF0` sobre scrim oscuro (mensaje ~8:1, título 11.2:1).
 4. Fraunces + Newsreader; nada de la lista prohibida.
 5. Pegar bloques TS de arriba en `journey.config.ts` + `fonts.ts` (H5).
+
+---
+
+## ERRATA — leída antes de usar este documento
+
+Este documento se escribió para proponer, no para ejecutarse tal cual. Al
+implementarlo aparecieron **un bloqueante y dos desviaciones**. Si vas a copiar
+el bloque de §5d, usa la versión corregida de abajo.
+
+### 1. El bloque de `fonts.ts` de §5d rompe el build
+
+§5d pasa a `Fraunces` `axes: ["SOFT", "WONK"]` **y** `weight: ["300"…"700"]` en
+la misma llamada. `next/font` lo rechaza:
+
+```js
+// next/dist/compiled/@next/font/dist/google/validate-google-font-function-call.js:81
+if (axes) {
+  if (weights[0] !== 'variable') {
+    nextFontError('Axes can only be defined for variable fonts when the
+                   weight property is nonexistent or set to `variable`.')
+  }
+}
+```
+
+TypeScript **no lo detecta**: el `.d.ts` tipa `weight` y `axes` como campos
+independientes. El error sale del loader, en build.
+
+**Arreglo: quitar `weight` de las dos llamadas.** Ambas familias son variables,
+así que queda un archivo variable por subset en vez de 5 (Fraunces) y 8
+(Newsreader), y `wght` sigue disponible continuo. Medido: 9 `@font-face` totales.
+
+### 2. `subsets: ["latin", "latin-ext"]` sobra
+
+§5b dice que `latin-ext` cubre `ñ á é í ó ú ü ¿ ¡`. En realidad esos están todos
+en U+0000-00FF, o sea el subset `latin`. Y Next precarga *todos* los subsets que
+le des:
+
+| `subsets` | Preloads | Peso por carga |
+|---|---|---|
+| `["latin", "latin-ext"]` | 6 | 309.5 KB |
+| `["latin"]` | 3 | **180.4 KB** |
+
+La proyección de "<80 KB" de §5d no se sostiene tal cual; el número real es
+180.4 KB, y sigue cabiendo de sobra en el presupuesto de 5 MB.
+
+### 3. Los nombres `--font-*` colisionan con Tailwind
+
+§5d usa `variable: "--font-display"` / `"--font-text"`. Tailwind v4 reserva
+`--font-*` como namespace de `@theme`, así que se pisan. Usa `--ff-display` y
+`--ff-text`, y declara `@theme { --font-display: …; --font-body: …; }` para que
+`components/ui/` tenga las utilidades `font-display` y `font-body`.
+
+### 4. Tres cifras de la tabla de contraste de §3a no cuadran
+
+Recalculadas con la misma fórmula que §3a declara usar:
+
+| Fondo | Este doc | Recalculado | Δ |
+|---|---|---|---|
+| `skyHorizon` ch1 `#F7B267` | 7.89 | 7.89 | — |
+| `skyHorizon` finale `#E8824F` | 5.64 | **5.30** | −0.34 |
+| `ground` ch1 `#7E9648` | 4.24 | **4.35** | +0.11 |
+| `ground` finale `#66763C` | 3.00 | **2.89** | −0.11 |
+
+**La decisión de §3a se sostiene.** Verificada la opción elegida (marfil sobre el
+scrim `rgba(46,36,71,.55)`): **5.08 / 6.47 / 7.22 / 8.83** en los cuatro fondos.
+Peor caso 5.08, sobre el 4.5 que pide el brief. El título a 11.22 sí coincide.
+
+### Versión corregida de `src/app/fonts.ts`
+
+```ts
+import { Fraunces, Newsreader } from "next/font/google";
+
+export const fontDisplay = Fraunces({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--ff-display",
+  axes: ["SOFT", "WONK"],
+});
+
+export const fontText = Newsreader({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--ff-text",
+  style: ["normal", "italic"],
+});
+```
+
+Detalle completo en `docs/DECISIONS.md`: D-016 (adopción), D-017 (el bug),
+D-018 (subsets y nombres), D-019 (contraste).

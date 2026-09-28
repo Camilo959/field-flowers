@@ -77,18 +77,23 @@ en `ART_DIRECTION.md`. `references/` queda creada y vacía por si acaso.
 `<T extends CssVariable | undefined>(options?: { variable?: T; ... }): T extends undefined ? NextFont : NextFontWithVariable`.
 Es decir: **`.variable` no existe en el tipo salvo que se pase `variable: "--nombre"`.**
 
-**Decisión:** `src/app/fonts.ts` declara `variable: "--font-fraunces"` explícitamente
-y `axes: ["SOFT", "WONK"]` (ejes no-`wght` que Fraunces sí expone). Sin esto,
-`tsc` falla con `Property 'variable' does not exist on type 'NextFont'`.
+**Decisión (H0):** `src/app/fonts.ts` declara `variable: "--font-fraunces"`
+explícitamente y `axes: ["SOFT", "WONK"]` (ejes no-`wght` que Fraunces sí expone).
+Sin esto, `tsc` falla con `Property 'variable' does not exist on type 'NextFont'`.
 
-### D-010 · `Fraunces` como tipografía provisional, con los ejes `SOFT`/`WONK`
+**Actualizado en H0.1:** la conclusión sigue vigente —`variable` hay que
+declararla—, pero el nombre pasó a `--ff-display` y ahora hay dos fuentes
+(`--ff-display` + `--ff-text`). Ver D-018. No copies el `--font-fraunces` de
+arriba: ese nombre ya no existe.
+
+### D-010 · ~~`Fraunces` como tipografía provisional~~ — SUPERADA por D-016
 
 **Motivo:** el autor la eligió. Cubre `¿ ¡ á é í ó ú ñ ü`, no es Inter/Roboto/Arial
 ni una serif genérica de UI, y `SOFT`+`WONK` le dan carácter sin perder
 legibilidad. Una sola familia (el máximo son 2). Marcado `PROVISIONAL(art)`;
 definitivo en H5 con las referencias.
 
-### D-011 · Paleta provisional tomada de `journey.config.ts`, tal cual
+### D-011 · ~~Paleta provisional tomada de `journey.config.ts`~~ — SUPERADA por D-016
 
 **Motivo:** el brief prohíbe inventar la paleta. Se usa la del §7 sin tocar ningún
 hex, marcada `PROVISIONAL(art)`, y se documenta en `ART_DIRECTION.md` con el aviso
@@ -127,11 +132,109 @@ campo, y responde 500 en dev.
 
 ---
 
+## 2026-09-27 · H0.1 — paleta y tipografía definitivas
+
+Commit de datos, sin tag: los tags son por hito y H0 ya está cerrado con `hito-0`.
+Deja H5 entero (shader del cielo, niebla exponencial, `shadowTint` en la luz,
+transiciones de atmósfera).
+
+### D-016 · Se adopta la propuesta de `docs/ART_PROPOSAL.md`
+
+**Motivo:** el autor la aprobó y procesó las 6 imágenes de `docs/references-img/`
+por colorimetría (k-means k=8, semilla 7). Se pega tal cual: los 7 tokens de
+`ART_PROPOSAL.md` §3, las 4 atmósferas de §3b, y los tintes de `artFlowers`.
+
+**Qué NO se tocó:** `range`, `count`, `spread`, `bouquetCount`, `timing`, `camera`,
+`path` y `copy` de `journey.config.ts`. Es un commit de valores de color.
+
+**Consecuencia:** H5 ya no tiene que intercambiar la paleta. Sigue teniendo todo
+su trabajo (cielo, niebla, sombras, transiciones), pero la escena se construye
+desde H1 con los colores finales, así que las revisiones visuales de H1–H4 son
+reales. Marca de agua superada: D-010, D-011 y los `PROVISIONAL(art)` del código.
+
+### D-017 · El bloque `fonts.ts` de la propuesta rompe el build; se quita `weight`
+
+**Bug encontrado en `ART_PROPOSAL.md:159-175`.** La propuesta pasa a `Fraunces`
+`axes: ["SOFT","WONK"]` **y** `weight: ["300"..."700"]` en la misma llamada.
+
+**Evidencia** — `next/dist/compiled/@next/font/dist/google/validate-google-font-function-call.js:81`:
+
+```js
+if (axes) {
+  if (weights[0] !== 'variable') {
+    nextFontError('Axes can only be defined for variable fonts when the
+                   weight property is nonexistent or set to `variable`.')
+  }
+}
+```
+
+Con `weight: ["300",...]` → `weights[0] === "300"` → `nextFontError` → build roto.
+**TypeScript no lo detecta**: el `.d.ts` tipa `weight` y `axes` como campos
+independientes y opcionales, así que el error sale del loader, no del compilador.
+
+**Decisión:** quitar `weight` de las dos llamadas. Ambas familias son variables
+(confirmado en `google-fonts-metadata.js`: Fraunces `wght 100-900` + `SOFT`/`WONK`;
+Newsreader `wght 200-800` + `opsz`), así que sin `weight` se emite **un archivo
+variable por subset en vez de 5 y 8 respectivamente**, y el eje `wght` sigue
+disponible de forma continua. Medido sobre el build: 9 `@font-face` en total.
+
+### D-018 · Las variables de fuente se llaman `--ff-*`, y `subsets` solo trae `latin`
+
+Dos ajustes al bloque de la propuesta, ambos medidos sobre el build:
+
+1. **`--ff-display` / `--ff-text` en vez de `--font-display` / `--font-text`.**
+   Tailwind v4 reserva `--font-*` como namespace de `@theme` (registra el
+   `font-family`). Con los mismos nombres, la variable de `next/font` y la del
+   tema se pisan. Con `--ff-*` no hay colisión y `@theme` expone las utilidades
+   `font-display` y `font-body` a `components/ui/`.
+
+2. **`subsets: ["latin"]`, sin `latin-ext`.** La propuesta justifica `latin-ext`
+   diciendo que cubre `ñ á é í ó ú ü ¿ ¡`; en realidad esos están todos en
+   U+0000-00FF, o sea el subset `latin`. Y Next precarga *todos* los subsets que
+   le des. Medido:
+
+   | `subsets` | Preloads | Peso por carga |
+   |---|---|---|
+   | `["latin", "latin-ext"]` | 6 | 309.5 KB |
+   | `["latin"]` | 3 | **180.4 KB** |
+
+   Ahorra 129.1 KB. Los subsets `latin-ext` y `vietnamese` siguen emitidos en el
+   CSS, pero no se piden porque ningún carácter cae en su rango.
+
+**Pendiente:** los 180.4 KB son 3 archivos variables (Fraunces latin, Newsreader
+latin normal e italic). La itálica solo se usa en el mensaje final, al final de
+un recorrido de 73 s. Si en H9 el peso molesta, se puede dejar de precargarla y
+que llegue bajo demanda. No se optimiza antes de medir.
+
+### D-019 · Corrección de la tabla de contraste de la propuesta
+
+La tabla de `ART_PROPOSAL.md:62-65` se recalculó con la misma fórmula que la
+propuesta declara usar (luminancia relativa + `(L1+.05)/(L2+.05)`). Tres de las
+cuatro cifras no cuadran:
+
+| Fondo | Propuesta | Recalculado | Δ |
+|---|---|---|---|
+| `skyHorizon` ch1 `#F7B267` | 7.89 | 7.89 | — |
+| `skyHorizon` finale `#E8824F` | 5.64 | **5.30** | −0.34 |
+| `ground` ch1 `#7E9648` | 4.24 | **4.35** | +0.11 |
+| `ground` finale `#66763C` | 3.00 | **2.89** | −0.11 |
+
+**La conclusión se sostiene**, y por una vía independiente: se verificó la opción
+que la propuesta eligió (marfil `#FFFBF0` sobre el scrim `rgba(46,36,71,.55)`),
+que da **5.08 / 6.47 / 7.22 / 8.83** en los cuatro fondos. Peor caso 5.08, con
+margen sobre el 4.5 que pide la regla 12 del brief. El título marfil sobre el
+cenit da 11.22 (esta sí coincide exacto con la propuesta).
+
+Se adoptan la decisión y las cifras corregidas.
+
+---
+
 ## Pendiente de decisión
 
 | # | Tema | Se decide en |
 |---|---|---|
-| P-1 | Paleta y tipografía definitivas | H5 (requiere referencias) |
-| P-2 | Sonido opcional de "oler" (¿o solo polen?) | H7 |
-| P-3 | Post-proceso: ¿bloom en `high` de escritorio? | H9 |
-| P-4 | ¿Migrar a TypeScript 7? | H9 |
+| P-1 | ~~Paleta y tipografía definitivas~~ → cerradas en D-016 | — |
+| P-2 | ¿Precargar o no la itálica de Newsreader (180.4 KB actuales) | H9 |
+| P-3 | Sonido opcional de "oler" (¿o solo polen?) | H7 |
+| P-4 | Post-proceso: ¿bloom en `high` de escritorio? | H9 |
+| P-5 | ¿Migrar a TypeScript 7? | H9 |

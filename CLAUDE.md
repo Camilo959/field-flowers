@@ -114,5 +114,6 @@ mano ≤3000. Multiplicador de cantidad: high 1.0 / medium 0.6 / low 0.35.
 | presupuesto y tiers | `docs/PERFORMANCE.md` |
 | por qué se decidió X | `docs/DECISIONS.md` |
 
-Lo marcado `PROVISIONAL(art)` o `TODO(refs)` está pendiente de las imágenes de
-referencia de `docs/references-img/`. No lo trates como definitivo.
+Paleta y tipografía ya están **cerradas** (H0.1, derivadas de las referencias).
+El único `PROVISIONAL(art)` que queda en el código son los metadatos de
+`src/app/layout.tsx`, que son de H10.
