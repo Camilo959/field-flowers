@@ -6,16 +6,18 @@ import { Vector3, type DirectionalLight, type HemisphereLight } from "three";
 import type { LiveAtmosphere } from "@/engine/atmosphere";
 
 /** Sol bajo a la izquierda, un poco por detrás: ilumina lo que ve la cámara. H5 lo afina. */
-const SUN_OFFSET = new Vector3(-26, 16, 6);
+export const SUN_OFFSET = new Vector3(-26, 16, 6);
 /** Medio lado del frustum de sombras: pequeño, sigue a la cámara (regla 5). */
 const SHADOW_HALF_SIZE = 22;
 
 interface Props {
   live: LiveAtmosphere;
   shadowMapSize: 0 | 1024 | 2048;
+  /** Posición del sol respecto a la cámara. El `/lab` la gira; el recorrido usa la de serie. */
+  sunOffset?: Vector3;
 }
 
-export function Lighting({ live, shadowMapSize }: Props) {
+export function Lighting({ live, shadowMapSize, sunOffset = SUN_OFFSET }: Props) {
   const sunRef = useRef<DirectionalLight>(null);
   const hemiRef = useRef<HemisphereLight>(null);
 
@@ -23,7 +25,7 @@ export function Lighting({ live, shadowMapSize }: Props) {
     const sun = sunRef.current;
     const hemi = hemiRef.current;
     if (!sun || !hemi) return;
-    sun.position.copy(camera.position).add(SUN_OFFSET);
+    sun.position.copy(camera.position).add(sunOffset);
     sun.target.position.copy(camera.position);
     sun.target.updateMatrixWorld();
     sun.color.copy(live.sun);

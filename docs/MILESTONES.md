@@ -93,7 +93,26 @@ transición.
 **Hecho cuando:** el ciclo completo se repite 3 veces seguidas sin fugas ni
 estados rotos.
 
-## H3 — Laboratorio de flores
+## H3 — Laboratorio de flores ✅ (sesión 2, tag `hito-3`)
+
+- [x] Recetas de girasol, margarita y tulipán en `engine/flowers/` (TS puro): una
+      `BufferGeometry` por flor con color por vértice, en variantes `field` y `hero`
+- [x] Presupuesto medido (contador del `/lab`, cuadra con `gl.info`):
+
+  | Flor | Campo | Tope | Héroe | Tope |
+  |---|---|---|---|---|
+  | Girasol | 234 | 250 | 1292 | 1500 |
+  | Margarita | 112 | 120 | 1000 | 1500 |
+  | Tulipán | 120 | 120 | 642 | 1500 |
+
+- [x] `/lab` solo en dev (404 en producción), Leva generado desde las recetas, vista
+      por flor y parcela a 10 m, fondo del capítulo 1 o neutro, sol orientable
+- [x] dispose: 7 geometrías estables tras 5 cambios de parámetro y 10 de vista (D-037)
+- [x] 6 rondas de comparación con las referencias; las hojas finales están en
+      `docs/captures/h3/`
+- [ ] Aprobación visual del autor: pendiente
+- Pendiente para H4: `FLOWER_BLOCKOUT` y los cubos de `Field.tsx` (D-035)
+
 
 `/lab` con Leva; recetas procedurales de girasol, margarita y tulipán; geometría
 fusionada con colores por vértice.

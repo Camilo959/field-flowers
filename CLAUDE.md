@@ -40,7 +40,7 @@ src/types/journey.ts            contratos. Cambiar aquí rompe todo a propósito
 src/content/journey.config.ts   ÚNICA fuente de contenido editable
 src/engine/                     lógica pura de TS, sin React
   validateConfig.ts               se ejecuta en dev desde src/app/page.tsx
-  flowers/registry.ts             costura de tipos; H3 añade las recetas
+  flowers/registry.ts             FlowerType → receta; `buildFlower` (H3)
 src/hooks/useJourney.ts         máquina de estados (H1)
 src/components/experience/      mundo 3D (R3F)
 src/components/ui/              interfaz 2D (Tailwind)
@@ -106,7 +106,7 @@ mano ≤3000. Multiplicador de cantidad: high 1.0 / medium 0.6 / low 0.35.
 |---|---|
 | cambiar textos, paleta, capítulos, timings | `src/content/journey.config.ts` |
 | cambiar tipos/contratos | `src/types/journey.ts` |
-| una flor nueva | `src/engine/flowers/` + `registry.ts` |
+| una flor nueva | `src/engine/flowers/` + `registry.ts`; afinarla en `/lab` (dev) |
 | lógica pura (curva, scatter, PRNG, calidad) | `src/engine/` |
 | mundo 3D | `src/components/experience/` |
 | botones, mensaje, loader | `src/components/ui/` |

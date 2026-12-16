@@ -292,6 +292,113 @@ directamente `PCFShadowMap`.
   lento en vez de saltar. Es intencional; en Chrome headless con SwiftShader
   (~3 FPS) el recorrido se nota a cámara lenta.
 
+## 2026-12-15 · Sesión 2 (H3)
+
+### D-028 · Constructor de geometría propio en vez de `mergeGeometries`
+
+`engine/flowers/builder.ts` acumula triángulos sueltos (posición + color por
+vértice) y devuelve una `BufferGeometry` no indexada con `position`, `color` y
+`normal`. Con `flatShading` no hace falta compartir vértices. A cambio, el conteo de
+triángulos es exacto (el presupuesto se mide, no se estima), no hay tapas de
+cilindro que nadie ve y cada cara lleva su color. No se usa `BufferGeometryUtils`.
+
+### D-029 · Pétalos de una cara en campo, "almohada" en héroe
+
+Pétalos y hojas de campo son una sola superficie con material `DoubleSide`: con
+`flatShading`, three saca la normal de las derivadas de pantalla y el reverso se
+ilumina igual que el anverso. Los héroes (`petalThickness > 0`) añaden una cara
+trasera con el mismo contorno: pétalo cerrado con volumen, como la margarita de la
+ref. 1. El material común está en `engine/flowers/material.ts` (`roughness` 0.86,
+`metalness` 0) y H4 lo amplía con `onBeforeCompile`.
+
+### D-030 · Margarita: pétalos anchos de punta redonda, no "finos"
+
+`ART_DIRECTION.md` §4 pide "12–16 pétalos finos radiales". La ref. 1 y la regla 9
+de `ART_PROPOSAL.md` ("pétalo con punta redonda… No hacer: pétalos finos") piden lo
+contrario. Es un detalle no estructural, así que manda la referencia (D-022). Se
+quedan 14 pétalos (16 en héroe), el centro naranja en cúpula y el amarillo de la
+paleta.
+
+### D-031 · No hay tulipán en las referencias
+
+Las refs. 4 y 6 son rosas. De ellas salen el volumen de copa, el degradado cálido
+hacia la base y la punta algo abierta; la estructura sigue el brief (3 + 3
+pétalos, 2 hojas largas). En campo, los pétalos exteriores llevan 3 columnas y los
+interiores 1 (`innerCols`), con el mismo total de 120. Con 2 columnas, la arista
+central de cada pétalo pintaba franjas oscuras con sol lateral, y los interiores
+apenas se ven.
+
+### D-032 · Tintes derivados; el tulipán usa `daisyCenter` como base cálida
+
+Las recetas no introducen colores: todo sale de `artFlowers` con mezclas y escalas
+de brillo. Así salen la oclusión falsa en la base del pétalo y del tallo, el anillo
+trasero más oscuro y el dorso de la cabeza entre tallo y hoja. El tulipán no tiene
+token de centro: su base mezcla `tulip` con `daisyCenter` al 22 %.
+
+### D-033 · `/lab`: solo en desarrollo, Leva generado desde las recetas
+
+- `app/lab/page.tsx` llama a `notFound()` en producción (comprobado: 404 con
+  `next start`) y lleva `robots: noindex`.
+- El panel de Leva se genera desde `recipe.ranges`, así que una flor nueva aparece
+  sola. "copiar parámetros" deja el JSON en el portapapeles para pasarlo a los
+  `defaults`.
+- El fondo "neutro" es la atmósfera del capítulo 1 desaturada (gris de igual
+  luminancia, sin niebla): sirve para juzgar valores sin el tinte del atardecer y
+  no añade colores.
+- `Lighting` acepta un `sunOffset` opcional (por defecto, el de siempre) y el lab
+  gira el sol con "sol °". El sol del recorrido (≈ 77°, a la izquierda) deja de
+  perfil las caras que miran a +Z, así que las capturas de comparación usan 30°.
+- URL: `?view=overview|sunflower|daisy|tulip|patch&bg=neutral&sun=30&wire&spin&clean&bare`.
+- `components/LabApp.tsx` orquesta igual que `JourneyApp` (D-024).
+
+### D-034 · Capturas y build en una copia aislada del proyecto
+
+Next 16 toma `.next/dev/lock` en `next dev`: un segundo dev en la misma carpeta sale
+con "Another next dev server is already running". `next build` toma `.next/lock`,
+que el dev no ve, y si corre con el dev abierto le borra las rutas (sesión 1). En
+esta sesión, dev, build y `next start` corrieron en una copia con su propio
+`npm ci`, en los puertos 3317 y 3318 (el 3100 lo ocupaba otro proceso). El `:3000`
+y el `.next` del autor no se tocaron. Las capturas son de Chrome headless por CDP
+con GPU real (`--use-angle=d3d11`, Intel UHD por ANGLE), nunca SwiftShader.
+
+### D-035 · `FLOWER_BLOCKOUT` se queda hasta H4
+
+`Field.tsx` todavía dibuja cubos con él, y quitarlo obligaba a tocar el recorrido,
+que es trabajo de H4. El registro ya ofrece `buildFlower(type, detail, overrides?)`.
+
+### D-036 · Girasoles hacia la cámara en el lab; la orientación final, en H4/H5
+
+Según el brief, los girasoles miran al sol. Con el sol del recorrido, a la
+izquierda, se verían de perfil desde el camino, mientras que la ref. 5 los muestra
+de frente y a contraluz. En la parcela del lab miran a la cámara ± 0.45 rad. Queda
+abierto como P-6.
+
+### D-037 · Las geometrías se liberan dentro del `<Canvas>`
+
+La primera versión construía y liberaba las geometrías en `LabApp` (árbol de
+react-dom). La prueba de dispose (5 cambios de un parámetro en Leva) dio +6
+geometrías vivas por cambio. El `<Canvas>` es otro reconciliador y aplica las props
+nuevas después que react-dom. Mientras tanto, three dibuja un frame con la
+geometría ya liberada, la vuelve a subir a la GPU y ya nadie la libera. Ahora
+`LabApp` construye (la tabla necesita los conteos) y `FlowerLab` libera desde
+dentro del Canvas con `hooks/useDisposeOnChange`. Con eso quedan 7 geometrías
+estables tras 5 cambios de parámetro y 10 de vista. **Regla para H4 en adelante:**
+lo que dibuja el Canvas se libera dentro del Canvas.
+
+### Notas para H4
+
+- Cada flor tiene el origen en la base del tallo (y = 0), +Y arriba y la cara
+  mirando a +Z. El viento puede ponderar el balanceo por `position.y`; las alturas
+  son girasol 1.55 m, tulipán 0.5 m y margarita 0.36 m.
+- Hay una geometría de campo por tipo, compartida por los `InstancedMesh` de todos
+  los chunks. La variación (escala ± 18 %, guiñada, tinte) va por instancia.
+- El torcido del disco (`twist`) solo se aplica con más de 2 anillos: con 2 dejaba
+  astillas oscuras.
+- `petalInset` hunde la base de los pétalos bajo el disco; sin él se ve el cielo
+  entre pétalos.
+- La luz es oscura en general: la cara en sombra de tallos y hojas queda casi
+  negra. Es tarea de H5 (hemisférica y ambiente), no de las recetas.
+
 ---
 
 ## Pendiente de decisión
@@ -303,3 +410,4 @@ directamente `PCFShadowMap`.
 | P-3 | Sonido opcional de "oler" (¿o solo polen?) | H7 |
 | P-4 | Post-proceso: ¿bloom en `high` de escritorio? | H9 |
 | P-5 | ¿Migrar a TypeScript 7? | H9 |
+| P-6 | Girasoles: ¿miran al sol o a la cámara? (D-036) | H4/H5 |
