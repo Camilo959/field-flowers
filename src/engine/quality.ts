@@ -22,9 +22,22 @@ export interface DeviceHints {
 
 /**
  * Tier inicial. Pura: el llamador lee `matchMedia` y `hardwareConcurrency`.
- * La bajada en caliente con `PerformanceMonitor` llega en H4/H9.
+ * La bajada en caliente con `PerformanceMonitor` llega en H9.
  */
 export function detectTier({ coarsePointer, cores }: DeviceHints): QualityTier {
   if (!coarsePointer) return cores >= 4 ? "high" : "medium";
   return cores >= 6 ? "medium" : "low";
+}
+
+const TIERS: readonly QualityTier[] = ["high", "medium", "low"];
+
+/**
+ * `?debug&tier=low|medium|high` fuerza el tier para medir (D-043). Sin `debug`
+ * no hace nada: el visitante siempre recibe `detectTier`.
+ */
+export function tierOverride(search: string): QualityTier | null {
+  const params = new URLSearchParams(search);
+  if (!params.has("debug")) return null;
+  const tier = params.get("tier");
+  return TIERS.find((candidate) => candidate === tier) ?? null;
 }

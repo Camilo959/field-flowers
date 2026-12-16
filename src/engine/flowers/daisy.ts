@@ -17,10 +17,14 @@ import {
 } from "./parts";
 import type { FlowerPalette, FlowerRecipe } from "./types";
 
+/** Máximo acercamiento de la punta de un pétalo al color del centro. */
+const PETAL_WARM_JITTER = 0.05;
+
 /**
- * Margarita amarilla (ref. 1): pétalos anchos de punta redonda en un anillo
- * algo ahuecado, cúpula naranja ancha, tallo corto y dos hojas plegadas por el
- * nervio. La cara mira arriba en diagonal para que se lea desde 1,6 m.
+ * Margarita blanca (D-038; forma de la ref. 1): pétalos anchos de punta redonda
+ * en un anillo algo ahuecado, cúpula amarilla ancha, tallo corto y dos hojas
+ * plegadas por el nervio. La cara mira arriba en diagonal para que se lea desde
+ * 1,6 m.
  */
 export type DaisyParams = {
   height: number;
@@ -131,9 +135,11 @@ function build(p: DaisyParams, palette: FlowerPalette) {
         thickness: p.petalThickness,
         rowBias: 0.8,
       },
+      // El blanco no se oscurece (se vería gris): la variación entre pétalos
+      // solo los acerca un poco al centro cálido.
       {
         base: tint(palette.petal, palette.center, 0.08),
-        tip: tint(palette.petal, palette.petal, 0, 1 + jitter(0.04)),
+        tip: tint(palette.petal, palette.center, Math.abs(jitter(PETAL_WARM_JITTER))),
       },
     );
   }

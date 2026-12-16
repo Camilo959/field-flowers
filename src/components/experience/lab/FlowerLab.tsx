@@ -29,7 +29,8 @@ const SPIN_RAD_PER_SEC = 0.35;
 /**
  * Los girasoles de la parcela miran a la cámara ± este ángulo, como en la ref. 5
  * (a contraluz). El brief dice "hacia el sol": con el sol del recorrido (a la
- * izquierda) se verían de perfil. Lo decide H4/H5 (D-036).
+ * izquierda) se verían de perfil. En el recorrido miran al camino, cada uno con
+ * su desviación (D-040, `FIELD_ORIENTATION`).
  */
 const SUNFLOWER_YAW_SPREAD = 0.45;
 
@@ -147,7 +148,7 @@ function Specimen({ flower, wireframe, spin }: { flower: LabFlower; wireframe: b
 
 /**
  * Parcela de prueba: un `InstancedMesh` por flor, dispersión con semilla y
- * escala ±18 %. No es el campo de H4 (sin chunks, viento ni tinte).
+ * escala ±18 %. No es el campo del recorrido (`Field.tsx`: sin chunks, viento ni tinte).
  */
 function Patch({ type, geometry }: { type: FlowerType; geometry: BufferGeometry }) {
   const meshRef = useRef<InstancedMesh>(null);

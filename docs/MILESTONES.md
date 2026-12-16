@@ -110,8 +110,10 @@ estados rotos.
 - [x] dispose: 7 geometrías estables tras 5 cambios de parámetro y 10 de vista (D-037)
 - [x] 6 rondas de comparación con las referencias; las hojas finales están en
       `docs/captures/h3/`
-- [ ] Aprobación visual del autor: pendiente
-- Pendiente para H4: `FLOWER_BLOCKOUT` y los cubos de `Field.tsx` (D-035)
+- [x] Aprobación visual del autor (2026-12-16), con la margarita en blanco
+      (D-038) y el tulipán con la base de `sunflowerCenter` (D-039); antes/después
+      en `docs/captures/h4/`
+- [x] `FLOWER_BLOCKOUT` y los cubos de `Field.tsx` (D-035): eliminados en H4
 
 
 `/lab` con Leva; recetas procedurales de girasol, margarita y tulipán; geometría
@@ -120,7 +122,23 @@ fusionada con colores por vértice.
 **Hecho cuando:** el autor aprueba visualmente las 3 flores y cumplen el
 presupuesto de triángulos.
 
-## H4 — Campos instanciados
+## H4 — Campos instanciados ✅ (sesión 3, tag `hito-4`)
+
+- [x] Cubos → `buildFlower(type, "field")` en un `InstancedMesh` por chunk de
+      ~12 m (12 chunks), dispersión con semilla, escala ± 18 %, orientación y
+      brillo por instancia, `computeBoundingSphere` por chunk (D-041)
+- [x] P-6 cerrado: girasoles hacia el camino con desviación con semilla (D-040)
+- [x] Viento con `onBeforeCompile` (+ `customDepthMaterial`: la sombra se mueve),
+      peso por altura, fase por instancia, un único uniform de tiempo que sigue
+      en pausa (D-042)
+- [x] Tiers high 1.0 / medium 0.6 / low 0.35; `?debug&tier=` para medir (D-043)
+- [x] Medido en producción con GPU real (D-044): high 22 draw calls, 290.618
+      triángulos, 60 FPS; low 16 / 65.318 / 60 FPS. 3 ciclos sin fugas en high y
+      low (`geo/tex` 10/3 y 10/1 estables)
+- [x] Capturas desde el camino en los 3 capítulos: `docs/captures/h4/`
+- Pendiente para H5: relleno de las caras a contraluz. Para H9: `medium` pasa
+  del presupuesto móvil de triángulos (174k > 150k) (D-044)
+
 
 Reemplazar cubos por `InstancedMesh` por chunk, dispersión con semilla, variación
 de escala/rotación/tinte, viento en el vertex shader, tiers de calidad.

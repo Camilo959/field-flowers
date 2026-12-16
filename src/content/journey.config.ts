@@ -66,8 +66,9 @@ export const artAtmospheres: {
 export const artFlowers = {
   sunflower: "#F2B705",
   sunflowerCenter: "#6B3F10",
-  daisy: "#FFD84A",
-  daisyCenter: "#E07B1A",
+  // Margarita blanca (D-038): marfil de la paleta; el centro es el amarillo anterior.
+  daisy: "#FFFBF0",
+  daisyCenter: "#FFD84A",
   tulip: "#FFBE1E",
   leaf: "#57702E",
   stem: "#4E6A2A",

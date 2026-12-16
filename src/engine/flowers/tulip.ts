@@ -17,6 +17,12 @@ import {
 import type { FlowerPalette, FlowerRecipe } from "./types";
 
 /**
+ * Cuánto se acerca la base de la copa a `palette.center`. El tulipán no tiene
+ * centro propio: usa `sunflowerCenter` (tierra) para tostar la base (D-039).
+ */
+const WARM_BASE_MIX = 0.11;
+
+/**
  * Tulipán amarillo (brief: 3 + 3 pétalos semiabiertos, 2 hojas largas). No hay
  * tulipán en las referencias: de las rosas (refs. 4 y 6) sale el volumen de
  * copa, el degradado cálido hacia la base y la punta algo abierta (D-031).
@@ -71,7 +77,7 @@ function build(p: TulipParams, palette: FlowerPalette) {
 
   // La copa se monta sobre la tangente de la punta del tallo, un poco hundida.
   const cup = alignY(tip.position.clone().addScaledVector(tip.tangent, -p.cupLength * 0.04), tip.tangent);
-  const warmBase = tint(palette.petal, palette.center, 0.22);
+  const warmBase = tint(palette.petal, palette.center, WARM_BASE_MIX);
   const yaw0 = jitter(Math.PI);
 
   // 0–2 exteriores, 3–5 interiores girados 60°, pegados detrás de los exteriores

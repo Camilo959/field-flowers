@@ -6,7 +6,8 @@ import { Vector3 } from "three";
 import { artFlowers, journey } from "@/content/journey.config";
 import { createLiveAtmosphere } from "@/engine/atmosphere";
 import { createJourneyPath } from "@/engine/pathCurve";
-import { detectTier, TIER_SETTINGS } from "@/engine/quality";
+import { createWindUniforms } from "@/engine/flowers/wind";
+import { detectTier, TIER_SETTINGS, tierOverride } from "@/engine/quality";
 import type { ExclusionCircle } from "@/engine/scatter";
 import type { JourneyActions, JourneyRuntime } from "@/hooks/useJourney";
 import { AtmosphereDriver } from "./AtmosphereDriver";
@@ -20,6 +21,7 @@ import { JourneyDirector } from "./JourneyDirector";
 import { Lighting } from "./Lighting";
 import { Path } from "./Path";
 import { Sky } from "./Sky";
+import { WindClock } from "./WindClock";
 
 const CAMERA_FAR = 220;
 /** Radio del claro final, libre de flores. */
@@ -35,14 +37,18 @@ export interface FlowerJourneyProps {
 
 /** Mundo 3D. Se carga solo en cliente (`dynamic(..., { ssr: false })`). */
 export default function FlowerJourney({ runtimeRef, actions, reducedMotion, debugPanelRef }: FlowerJourneyProps) {
-  const [tier] = useState(() =>
-    detectTier({
-      coarsePointer: window.matchMedia("(pointer: coarse)").matches,
-      cores: navigator.hardwareConcurrency || 4,
-    }),
+  const [tier] = useState(
+    () =>
+      tierOverride(window.location.search) ??
+      detectTier({
+        coarsePointer: window.matchMedia("(pointer: coarse)").matches,
+        cores: navigator.hardwareConcurrency || 4,
+      }),
   );
   const settings = TIER_SETTINGS[tier];
   const [live] = useState(() => createLiveAtmosphere(journey.chapters[0].atmosphere));
+  /** Un único uniform de tiempo para el viento de todos los campos. */
+  const [wind] = useState(createWindUniforms);
 
   const world = useMemo(() => {
     const path = createJourneyPath(journey.path.controlPoints);
@@ -74,6 +80,7 @@ export default function FlowerJourney({ runtimeRef, actions, reducedMotion, debu
       <JourneyDirector runtimeRef={runtimeRef} actions={actions} config={journey} />
       <AtmosphereDriver runtimeRef={runtimeRef} live={live} config={journey} />
       <FirstPersonRig runtimeRef={runtimeRef} path={world.path} config={journey} reducedMotion={reducedMotion} />
+      <WindClock wind={wind} />
 
       <Sky live={live} />
       <Lighting live={live} shadowMapSize={settings.shadowMapSize} />
@@ -84,9 +91,10 @@ export default function FlowerJourney({ runtimeRef, actions, reducedMotion, debu
           key={chapter.id}
           path={world.path}
           chapter={chapter}
-          tint={artFlowers[chapter.flower]}
           multiplier={settings.flowerMultiplier}
           exclude={world.exclude}
+          wind={wind}
+          reducedMotion={reducedMotion}
         />
       ))}
 

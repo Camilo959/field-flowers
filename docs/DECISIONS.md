@@ -311,7 +311,7 @@ trasera con el mismo contorno: pétalo cerrado con volumen, como la margarita de
 ref. 1. El material común está en `engine/flowers/material.ts` (`roughness` 0.86,
 `metalness` 0) y H4 lo amplía con `onBeforeCompile`.
 
-### D-030 · Margarita: pétalos anchos de punta redonda, no "finos"
+### D-030 · Margarita: pétalos anchos de punta redonda, no "finos" — color SUPERADO por D-038
 
 `ART_DIRECTION.md` §4 pide "12–16 pétalos finos radiales". La ref. 1 y la regla 9
 de `ART_PROPOSAL.md` ("pétalo con punta redonda… No hacer: pétalos finos") piden lo
@@ -328,7 +328,7 @@ interiores 1 (`innerCols`), con el mismo total de 120. Con 2 columnas, la arista
 central de cada pétalo pintaba franjas oscuras con sol lateral, y los interiores
 apenas se ven.
 
-### D-032 · Tintes derivados; el tulipán usa `daisyCenter` como base cálida
+### D-032 · Tintes derivados; el tulipán usa `daisyCenter` como base cálida — base ACTUALIZADA por D-039
 
 Las recetas no introducen colores: todo sale de `artFlowers` con mezclas y escalas
 de brillo. Así salen la oclusión falsa en la base del pétalo y del tallo, el anillo
@@ -361,12 +361,12 @@ esta sesión, dev, build y `next start` corrieron en una copia con su propio
 y el `.next` del autor no se tocaron. Las capturas son de Chrome headless por CDP
 con GPU real (`--use-angle=d3d11`, Intel UHD por ANGLE), nunca SwiftShader.
 
-### D-035 · `FLOWER_BLOCKOUT` se queda hasta H4
+### D-035 · `FLOWER_BLOCKOUT` se queda hasta H4 — CERRADA en H4 (eliminado)
 
 `Field.tsx` todavía dibuja cubos con él, y quitarlo obligaba a tocar el recorrido,
 que es trabajo de H4. El registro ya ofrece `buildFlower(type, detail, overrides?)`.
 
-### D-036 · Girasoles hacia la cámara en el lab; la orientación final, en H4/H5
+### D-036 · Girasoles hacia la cámara en el lab; la orientación final, en H4/H5 — CERRADA por D-040
 
 Según el brief, los girasoles miran al sol. Con el sol del recorrido, a la
 izquierda, se verían de perfil desde el camino, mientras que la ref. 5 los muestra
@@ -399,6 +399,121 @@ lo que dibuja el Canvas se libera dentro del Canvas.
 - La luz es oscura en general: la cara en sombra de tallos y hojas queda casi
   negra. Es tarea de H5 (hemisférica y ambiente), no de las recetas.
 
+## 2026-12-16 · Sesión 3 (H4)
+
+### D-038 · Margarita blanca
+
+Decisión del autor. Supera a D-030 **en el color**; la forma (14/16 pétalos
+anchos de punta redonda, cúpula) no cambia. En `journey.config.ts`:
+`daisy` = `#FFFBF0` (el marfil del guante y del texto) y `daisyCenter` = `#FFD84A`
+(el amarillo que tenían los pétalos). La paleta no crece: `#E07B1A` deja de
+usarse en las flores.
+
+En `daisy.ts` se quita el oscurecimiento falso de la punta del pétalo
+(`petal × (1 ± 0.04)`): con blanco, todo lo que baja de 1 se lee gris. Ahora la
+variación entre pétalos solo los acerca hasta un 5 % al centro amarillo
+(`PETAL_WARM_JITTER`). La base sigue con un 8 % de `center`. Con fondo neutro los
+pétalos se leen blancos; con la luz del capítulo 1 se ven crema, que es el color
+del sol, no el de los vértices. Antes/después en
+`docs/captures/h4/h4-margarita-antes-despues.jpg`.
+
+`ART_DIRECTION.md` §4 y su tabla de tintes siguen diciendo "margarita amarilla" y
+"centro naranja": no se tocan sin que lo pida el autor (regla de `CLAUDE.md`).
+
+### D-039 · Tulipán: base cálida con `sunflowerCenter` al 11 %
+
+Con `daisyCenter` ahora amarillo claro, mezclarlo al 22 % (D-032) **aclaraba**
+la base de la copa en vez de calentarla. Se usa otro token ya existente,
+`sunflowerCenter` (`#6B3F10`), al 11 % (`WARM_BASE_MIX` en `tulip.ts`):
+`#EDAF1C` frente al `#F8AF1D` anterior, con el mismo verde, así que la base queda
+igual de cálida y algo más tostada. La captura antes/después es prácticamente
+idéntica (`docs/captures/h4/h4-tulipan-antes-despues.jpg`).
+
+### D-040 · P-6 cerrado: los girasoles miran al camino, cada uno a su manera
+
+Decisión del autor. Cada girasol orienta la cara (+Z de la receta) hacia un punto
+del camino 8 m por detrás de su posición: mira a quien llega. Sobre eso, con la
+semilla de variación del capítulo, ± 0.5 rad de guiñada, ± 0.12 rad de cabeceo y
+± 0.08 rad de alabeo. Margaritas y tulipanes: guiñada libre y ± 0.06 rad de
+inclinación. Todo en `FIELD_ORIENTATION` (`engine/fieldLayout.ts`).
+
+Consecuencia visible: con el sol a la izquierda, los girasoles de la izquierda
+quedan a contraluz (cabeza oscura, como en la ref. 5) y los de la derecha de cara
+al sol. Ver D-044.
+
+### D-041 · Chunks por progreso del camino, una dispersión por capítulo
+
+- `scatterAlongPath` devuelve también `u` (`SCATTER_STRIDE` 4 → 5) y la escala
+  pasa de 0.8–1.25 a ± 18 % (`SCATTER_SCALE_JITTER`, la nota de H3).
+- `engine/fieldLayout.ts` dispersa **una vez** por capítulo
+  (`count × multiplicador del tier`) y reparte por `u` en
+  `ceil(largo / 12 m)` chunks: 4 por capítulo (~9.8 m), 12 en total. Cada chunk
+  trae sus matrices y su color por instancia en buffers empaquetados.
+- Tinte por instancia: un brillo escalar 0.90–1.0 en `instanceColor`, que three
+  multiplica por el color por vértice. Solo baja: subir no cambia el blanco y
+  satura el resto. No introduce colores.
+- `Field.tsx`: una geometría (`buildFlower(type, "field")`) y un material por
+  campo, compartidos por sus chunks. `computeBoundingSphere()` por chunk + el
+  alcance máximo del viento como margen.
+- **`dispose={null}` en cada chunk.** El `dispose` de R3F 9.8.1
+  (`events-*.esm.js:207`) llama a `dispose()` en **todas las propiedades** del
+  objeto: al desmontar un chunk liberaría la geometría y los materiales que usan
+  los demás. Cada chunk libera solo sus buffers de instancia
+  (`InstancedMesh.dispose()`), y el campo libera geometría y materiales con
+  `useDisposeOnChange` dentro del Canvas (D-037).
+
+### D-042 · Viento: desplazamiento en el mundo, aplicado en local
+
+`engine/flowers/wind.ts`, con `onBeforeCompile` sobre `MeshStandardMaterial`
+(luces, sombras y niebla intactas). Se inyecta después de `#include <begin_vertex>`:
+
+- peso por altura `h²` con `h = position.y / altura de la receta`;
+- fase por instancia a partir de `instanceMatrix[3].xz`, sin atributo extra;
+- dos senos y una ráfaga que recorre el campo en la dirección del viento;
+- el desplazamiento se calcula en el mundo (todas se inclinan hacia el mismo lado)
+  y se pasa a local con `Mᵀ / s²` (la matriz de instancia es rotación × escala
+  uniforme). Así lo heredan la proyección, las coordenadas de sombra y el
+  `customDepthMaterial`, que lleva la misma inyección: **la sombra se mueve con la
+  flor**.
+
+Un único uniform `uWindTime`, creado por `<Canvas>` y compartido por todos los
+materiales. `WindClock` lo avanza con el delta **real**: en pausa el recorrido se
+para y el campo sigue moviéndose (regla 7; medido: 3–10 % de píxeles cambian en
+0.7 s con `timeScale` 0). Amplitud = 11 % de la altura × `chapter.ambient.wind`
+(girasol ~9 cm con 0.5, margarita ~3 cm con 0.7). Con `prefers-reduced-motion` se
+multiplica por 0.25: el campo no se congela, pero apenas se mueve.
+
+### D-043 · `?debug&tier=low|medium|high` fuerza el tier
+
+Para medir los tiers en escritorio. Solo funciona junto a `?debug`
+(`tierOverride` en `engine/quality.ts`); sin él, siempre `detectTier`. La bajada
+en caliente con `PerformanceMonitor` sigue pendiente para H9.
+
+### D-044 · Medición de H4 y avisos para H5 y H9
+
+Producción (`next start` en la copia aislada, D-034), Chrome headless con GPU real
+(Intel UHD por ANGLE D3D11), 1600 × 1000, `dpr` 1. Muestreo cada 0.5 s durante el
+recorrido completo:
+
+| Tier | Ciclos | Draw calls máx. | Triángulos máx. | FPS caminando (mediana / p5) | `geo / tex` |
+|---|---|---|---|---|---|
+| high | 3 | 22 | 290.618 | 60 / 60 | 7/3 → 10/3, estable |
+| medium | 1 | 22 | 173.758 | 60 / 60 | 7/3 → 10/3 |
+| low | 3 | 16 | 65.318 | 60 / 60 | 7/1 → 10/1, estable |
+
+El paso de 7 a 10 geometrías es el ramo placeholder de H2 (las mismas 10 que en la
+sesión 1). El FPS mínimo puntual (36–42) coincide con las capturas de pantalla
+de CDP; p5 = 60. Los triángulos incluyen la pasada de sombras.
+
+- **Para H5:** las flores que dan la espalda al sol (margaritas giradas, girasoles
+  de la izquierda) se ven casi negras o ciruela: el relleno ambiental es muy bajo
+  (ya anotado en H3). Es luz, no receta ni orientación.
+- **Para H9:** `medium` llega a 174k triángulos y el presupuesto móvil es
+  < 150k. Extrapolando desde `low` (sin sombras, × 0.35 → 65k), sin sombras
+  `medium` rondaría 112k, así que el exceso parece venir de la pasada de sombras
+  (estimación, no medida). En H9 se decide si `medium` deja de proyectar sombras
+  de flores o baja el multiplicador.
+
 ---
 
 ## Pendiente de decisión
@@ -410,4 +525,4 @@ lo que dibuja el Canvas se libera dentro del Canvas.
 | P-3 | Sonido opcional de "oler" (¿o solo polen?) | H7 |
 | P-4 | Post-proceso: ¿bloom en `high` de escritorio? | H9 |
 | P-5 | ¿Migrar a TypeScript 7? | H9 |
-| P-6 | Girasoles: ¿miran al sol o a la cámara? (D-036) | H4/H5 |
+| P-6 | ~~Girasoles: ¿miran al sol o a la cámara?~~ → cerrado en D-040 | — |

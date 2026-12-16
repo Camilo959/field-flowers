@@ -33,12 +33,12 @@ export const FLOWER_RECIPES: { readonly [K in FlowerType]: FlowerRecipe<FlowerPa
 
 /**
  * Tokens de `artFlowers` por flor. El tulipán no tiene centro propio: usa
- * `daisyCenter` solo como tinte cálido de la base de la copa (D-032).
+ * `sunflowerCenter` solo como tinte cálido de la base de la copa (D-039).
  */
 const FLOWER_TOKENS: Record<FlowerType, { petal: string; center: string }> = {
   sunflower: { petal: artFlowers.sunflower, center: artFlowers.sunflowerCenter },
   daisy: { petal: artFlowers.daisy, center: artFlowers.daisyCenter },
-  tulip: { petal: artFlowers.tulip, center: artFlowers.daisyCenter },
+  tulip: { petal: artFlowers.tulip, center: artFlowers.sunflowerCenter },
 };
 
 export function flowerPalette(type: FlowerType): FlowerPalette {
@@ -71,16 +71,6 @@ export function buildFlower<T extends FlowerType>(
   const recipe: FlowerRecipe<FlowerParamsMap[T]> = FLOWER_RECIPES[type];
   return recipe.build(mergeParams(recipe.defaults[detail], overrides), flowerPalette(type));
 }
-
-/**
- * Volumen de bloque por flor para el blockout del recorrido (cubos de
- * `Field.tsx`). H4 lo elimina al instanciar las recetas (D-035).
- */
-export const FLOWER_BLOCKOUT: Record<FlowerType, { height: number; width: number }> = {
-  sunflower: { height: 1.8, width: 0.4 },
-  daisy: { height: 0.45, width: 0.3 },
-  tulip: { height: 0.7, width: 0.25 },
-};
 
 export function isKnownFlower(candidate: string): candidate is FlowerType {
   return (FLOWER_TYPES as readonly string[]).includes(candidate);

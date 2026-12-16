@@ -23,10 +23,10 @@ mano, ni cámara, ni audio**: eso empieza en H1.
 |---|---|---|
 | H0 | Andamiaje y contratos | ✅ |
 | H0.1 | Paleta y tipografía definitivas (datos) | ✅ |
-| H1 | Blockout del mundo (cámara, suelo, camino, niebla) | ⏳ |
-| H2 | Estados, UI y pausa | ⏳ |
-| H3 | Laboratorio de flores (`/lab`) | ⏳ |
-| H4 | Campos instanciados, viento, tiers | ⏳ |
+| H1 | Blockout del mundo (cámara, suelo, camino, niebla) | ✅ |
+| H2 | Estados, UI y pausa | ✅ |
+| H3 | Laboratorio de flores (`/lab`) | ✅ |
+| H4 | Campos instanciados, viento, tiers | ✅ |
 | H5 | Pasada de arte (cielo, niebla, sombras) | ⏳ |
 | H6 | Mano guante | ⏳ |
 | H7 | Entrega y ramo interactivo | ⏳ |

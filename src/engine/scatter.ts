@@ -18,8 +18,11 @@ export interface ScatterOptions {
   exclude?: readonly ExclusionCircle[];
 }
 
-/** Cada flor ocupa 4 floats: x, z, escala, rotación Y. */
-export const SCATTER_STRIDE = 4;
+/** Cada flor ocupa 5 floats: x, z, escala, rotación Y, progreso `u` en el camino. */
+export const SCATTER_STRIDE = 5;
+
+/** Ruido de escala por flor (ART_PROPOSAL regla 10: ±18 %). */
+export const SCATTER_SCALE_JITTER = 0.18;
 
 /**
  * Dispersión determinista a ambos lados del camino. Devuelve un buffer
@@ -38,7 +41,7 @@ export function scatterAlongPath(path: JourneyPath, options: ScatterOptions): Fl
     const u = range[0] + (range[1] - range[0]) * random();
     const direction = random() < 0.5 ? -1 : 1;
     const lateral = spread.min + (spread.max - spread.min) * random();
-    const scale = 0.8 + random() * 0.45;
+    const scale = 1 + (random() * 2 - 1) * SCATTER_SCALE_JITTER;
     const rotation = random() * Math.PI * 2;
 
     path.pointAt(u, point);
@@ -55,6 +58,7 @@ export function scatterAlongPath(path: JourneyPath, options: ScatterOptions): Fl
     out[o + 1] = z;
     out[o + 2] = scale;
     out[o + 3] = rotation;
+    out[o + 4] = u;
     placed++;
   }
 
