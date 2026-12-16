@@ -24,6 +24,12 @@ export function validateConfig(config: JourneyConfig): void {
     );
   }
 
+  for (const [key, seconds] of Object.entries(config.timing)) {
+    if (!(seconds > 0)) {
+      problems.push(`${at(`.timing.${key}`)} = ${seconds} debe ser > 0`);
+    }
+  }
+
   if (config.audio) {
     if (config.audio.sources.length === 0) {
       problems.push(`${at(".audio.sources")} está vacío; usa \`audio: null\` para no tener música`);

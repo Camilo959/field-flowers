@@ -1,3 +1,4 @@
+import { JourneyApp } from "@/components/JourneyApp";
 import { journey } from "@/content/journey.config";
 import { validateConfig } from "@/engine/validateConfig";
 
@@ -6,5 +7,5 @@ if (process.env.NODE_ENV !== "production") {
 }
 
 export default function Home() {
-  return <main />;
+  return <JourneyApp />;
 }

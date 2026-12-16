@@ -1,0 +1,106 @@
+"use client";
+
+import { Canvas } from "@react-three/fiber";
+import { useMemo, useState, type RefObject } from "react";
+import { Vector3 } from "three";
+import { artFlowers, journey } from "@/content/journey.config";
+import { createLiveAtmosphere } from "@/engine/atmosphere";
+import { createJourneyPath } from "@/engine/pathCurve";
+import { detectTier, TIER_SETTINGS } from "@/engine/quality";
+import type { ExclusionCircle } from "@/engine/scatter";
+import type { JourneyActions, JourneyRuntime } from "@/hooks/useJourney";
+import { AtmosphereDriver } from "./AtmosphereDriver";
+import { DebugProbe } from "./DebugProbe";
+import { Field } from "./Field";
+import { FirstPersonRig } from "./FirstPersonRig";
+import { Ground } from "./Ground";
+import { HandPlaceholder } from "./HandPlaceholder";
+import { handoffDistance } from "./handoffMotion";
+import { JourneyDirector } from "./JourneyDirector";
+import { Lighting } from "./Lighting";
+import { Path } from "./Path";
+import { Sky } from "./Sky";
+
+const CAMERA_FAR = 220;
+/** Radio del claro final, libre de flores. */
+const CLEARING_RADIUS_M = 5;
+
+export interface FlowerJourneyProps {
+  runtimeRef: RefObject<JourneyRuntime>;
+  actions: JourneyActions;
+  reducedMotion: boolean;
+  /** Solo con `?debug`. */
+  debugPanelRef: RefObject<HTMLPreElement | null> | null;
+}
+
+/** Mundo 3D. Se carga solo en cliente (`dynamic(..., { ssr: false })`). */
+export default function FlowerJourney({ runtimeRef, actions, reducedMotion, debugPanelRef }: FlowerJourneyProps) {
+  const [tier] = useState(() =>
+    detectTier({
+      coarsePointer: window.matchMedia("(pointer: coarse)").matches,
+      cores: navigator.hardwareConcurrency || 4,
+    }),
+  );
+  const settings = TIER_SETTINGS[tier];
+  const [live] = useState(() => createLiveAtmosphere(journey.chapters[0].atmosphere));
+
+  const world = useMemo(() => {
+    const path = createJourneyPath(journey.path.controlPoints);
+    const end = path.pointAt(1, new Vector3());
+    const tangent = path.tangentAt(1, new Vector3());
+    const stop = handoffDistance(path.length, journey.timing.walkSec);
+    const center = end.clone().addScaledVector(tangent, stop + 1.5);
+    const clearing: ExclusionCircle = { x: center.x, z: center.z, radius: CLEARING_RADIUS_M };
+    const start = path.pointAt(0, new Vector3());
+    const groundCenter = [(start.x + end.x) / 2, (start.z + end.z) / 2] as const;
+    return { path, clearing, exclude: [clearing], groundCenter };
+  }, []);
+
+  const bouquetTints = journey.chapters.map((chapter) => artFlowers[chapter.flower]);
+
+  return (
+    <Canvas
+      style={{ position: "absolute", inset: 0 }}
+      shadows={settings.shadowMapSize > 0 ? "percentage" : false}
+      dpr={[1, settings.maxPixelRatio]}
+      camera={{
+        fov: journey.camera.fov,
+        near: 0.1,
+        far: CAMERA_FAR,
+        position: [0, journey.camera.eyeHeight, 0],
+      }}
+      gl={{ antialias: true, powerPreference: "high-performance" }}
+    >
+      <JourneyDirector runtimeRef={runtimeRef} actions={actions} config={journey} />
+      <AtmosphereDriver runtimeRef={runtimeRef} live={live} config={journey} />
+      <FirstPersonRig runtimeRef={runtimeRef} path={world.path} config={journey} reducedMotion={reducedMotion} />
+
+      <Sky live={live} />
+      <Lighting live={live} shadowMapSize={settings.shadowMapSize} />
+      <Ground live={live} center={world.groundCenter} />
+      <Path path={world.path} live={live} clearing={world.clearing} />
+      {journey.chapters.map((chapter) => (
+        <Field
+          key={chapter.id}
+          path={world.path}
+          chapter={chapter}
+          tint={artFlowers[chapter.flower]}
+          multiplier={settings.flowerMultiplier}
+          exclude={world.exclude}
+        />
+      ))}
+
+      <HandPlaceholder
+        runtimeRef={runtimeRef}
+        gloveColor={journey.glove.color}
+        bouquetTints={bouquetTints}
+        handoffSec={journey.timing.handoffSec}
+        reducedMotion={reducedMotion}
+      />
+
+      {debugPanelRef && (
+        <DebugProbe runtimeRef={runtimeRef} panelRef={debugPanelRef} tier={tier} pathLength={world.path.length} />
+      )}
+    </Canvas>
+  );
+}

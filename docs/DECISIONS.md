@@ -257,6 +257,41 @@ partida; donde las referencias contradigan un detalle no estructural (curvatura,
 proporciones, número exacto de pétalos dentro del rango), mandan las referencias.
 El autor da el visto bueno final sobre capturas.
 
+## 2026-12-15 · Sesión 1 (H1 + H2)
+
+### D-023 · `timing.handSec` (4.5 s) se añade al contrato
+
+El brief fija la etapa `hand` en ~4–5 s, pero `timing` no la tenía. Es un tiempo
+de contenido, así que va en `journey.config.ts` y no como constante en el código.
+`validateConfig` exige que todos los `timing` sean > 0.
+
+### D-024 · `components/JourneyApp.tsx` orquesta fuera de `experience/` y `ui/`
+
+Une `useJourney`, el audio, el `<Canvas>` (con `dynamic(..., { ssr: false })`) y
+la UI. No dibuja nada propio: no es 3D ni 2D, así que no va en ninguna de las dos
+carpetas. Tampoco usa Tailwind: solo `style`. Los colores llegan a `ui/` como
+variables CSS `--c-*` derivadas de `journey.config.ts`.
+
+### D-025 · Las props de refs se llaman `*Ref` (`runtimeRef`)
+
+`eslint-plugin-react-hooks@7` (compilador de React) solo permite mutar una prop
+en `useFrame` si su nombre la delata como ref. `runtime` daba error
+`react-hooks/immutability`; `runtimeRef` no.
+
+### D-026 · Sombras `"percentage"` (PCF), no `true`
+
+En three 0.186, `PCFSoftShadowMap` ya no existe y el renderer avisa
+(`three.module.js:9152`). `shadows={true}` en R3F lo pide. `"percentage"` pide
+directamente `PCFShadowMap`.
+
+### D-027 · Avisos conocidos que no son nuestros
+
+- `THREE.Clock: This module has been deprecated`: lo emite R3F 9.8.1 por dentro.
+  Se va cuando R3F migre a `THREE.Timer`. No se parchea.
+- `useFrame` limita el delta a 0.1 s. Por debajo de 10 FPS, el recorrido va más
+  lento en vez de saltar. Es intencional; en Chrome headless con SwiftShader
+  (~3 FPS) el recorrido se nota a cámara lenta.
+
 ---
 
 ## Pendiente de decisión

@@ -41,7 +41,13 @@ export interface Chapter {
 export interface JourneyConfig {
   recipient: { name: string };
   path: { controlPoints: Vec3[] };
-  timing: { walkSec: number; handoffSec: number; transitionSec: number };
+  timing: {
+    /** Etapa `hand`: la mano toma la tuya antes de echar a andar. */
+    handSec: number;
+    walkSec: number;
+    handoffSec: number;
+    transitionSec: number;
+  };
   camera: {
     fov: number;
     eyeHeight: number;

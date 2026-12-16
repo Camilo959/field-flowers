@@ -53,7 +53,12 @@ precarga (309.5 → 180.4 KB) y tres cifras de la tabla de contraste. Detalle en
 
 ---
 
-## H1 — Blockout del mundo
+## H1 — Blockout del mundo ✅ (sesión 1, tag `hito-2`)
+
+- [x] Recorrido completo en ~54 s (117.7 m), un color y volumen de bloque por capítulo
+- [x] Sin re-renders por frame: `progress`, `timeScale` y cámara en refs + `useFrame`
+- [x] `?debug`: 6–10 draw calls, ≤ 34k triángulos, 60 FPS (Chrome con GPU)
+
 
 Canvas cliente, cámara perspectiva, suelo, camino curvo, cubos grises por campo
 colocados con `scatter` según `chapters`, niebla y luces básicas. La cámara avanza
@@ -70,7 +75,15 @@ sola por la curva.
 **Hecho cuando:** se recorre el camino completo en ~54 s, con 3 colores de cubos
 distintos por capítulo, sin re-renders de React por frame.
 
-## H2 — Estados, UI y pausa
+## H2 — Estados, UI y pausa ✅ (sesión 1, tag `hito-2`)
+
+- [x] intro → hand → walking → handoff → bouquet → reinicio, 3 ciclos seguidos
+      sin fugas (`gl.info.memory` estable en 10 geometrías / 3 texturas)
+- [x] Espacio y mantener presionado; `timeScale` llega a 0 en ~0.7 s
+- [x] Audio: una sola instancia, fade, silencio, `visibilitychange`
+- Pendiente para H6/H7: la esfera es la mano y los bloques son el ramo; el
+  mensaje sigue en overlay
+
 
 Máquina de estados, `Intro` con "¿Me das la mano?", mano placeholder (esfera),
 clic → `walking`, Espacio y mantener-presionado con suavizado, fin de camino →

@@ -91,7 +91,7 @@ export const journey: JourneyConfig = {
     ],
   },
 
-  timing: { walkSec: 54, handoffSec: 10, transitionSec: 3 },
+  timing: { handSec: 4.5, walkSec: 54, handoffSec: 10, transitionSec: 3 },
 
   camera: { fov: 55, eyeHeight: 1.6, bobAmplitude: 0.03, lookAroundDeg: 8 },
 

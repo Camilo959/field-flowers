@@ -1,0 +1,101 @@
+import { useCallback, useMemo, useRef, useState, type RefObject } from "react";
+import type { JourneyStage } from "@/types/journey";
+
+/**
+ * Estado mutable por frame. Vive en un ref: el 3D lo lee y escribe en
+ * `useFrame` sin provocar renders de React.
+ */
+export interface JourneyRuntime {
+  /** Espejo de `stage` para leerlo desde `useFrame`. */
+  stage: JourneyStage;
+  paused: boolean;
+  /** 0..1 sobre la curva del camino. */
+  progress: number;
+  /** 1 = tiempo normal, 0 = pausado. Se amortigua, nunca salta. */
+  timeScale: number;
+  /** Segundos (escalados) desde que empezó la etapa actual. */
+  stageTime: number;
+  chapterIndex: number;
+  /** Sube en cada reinicio: el 3D lo usa para saltar sin interpolar. */
+  resetCount: number;
+}
+
+export interface JourneyActions {
+  begin(): void;
+  advance(next: JourneyStage): void;
+  setPaused(paused: boolean): void;
+  togglePause(): void;
+  setChapter(index: number): void;
+  restart(): void;
+}
+
+/** Etapas en las que el mundo avanza y la pausa tiene sentido. */
+export const MOVING_STAGES: ReadonlySet<JourneyStage> = new Set(["hand", "walking", "handoff"]);
+
+const createRuntime = (resetCount = 0): JourneyRuntime => ({
+  stage: "intro",
+  paused: false,
+  progress: 0,
+  timeScale: 1,
+  stageTime: 0,
+  chapterIndex: 0,
+  resetCount,
+});
+
+export function useJourney(): {
+  stage: JourneyStage;
+  paused: boolean;
+  activeChapter: number;
+  runtime: RefObject<JourneyRuntime>;
+  actions: JourneyActions;
+} {
+  const [stage, setStage] = useState<JourneyStage>("intro");
+  const [paused, setPausedState] = useState(false);
+  const [activeChapter, setActiveChapter] = useState(0);
+  const runtime = useRef<JourneyRuntime>(createRuntime());
+
+  const setPaused = useCallback((next: boolean) => {
+    const r = runtime.current;
+    const value = next && MOVING_STAGES.has(r.stage);
+    if (r.paused === value) return;
+    r.paused = value;
+    setPausedState(value);
+  }, []);
+
+  const advance = useCallback(
+    (next: JourneyStage) => {
+      const r = runtime.current;
+      if (r.stage === next) return;
+      r.stage = next;
+      r.stageTime = 0;
+      setStage(next);
+      if (!MOVING_STAGES.has(next)) setPaused(false);
+    },
+    [setPaused],
+  );
+
+  const actions = useMemo<JourneyActions>(
+    () => ({
+      begin: () => {
+        if (runtime.current.stage === "intro") advance("hand");
+      },
+      advance,
+      setPaused,
+      togglePause: () => setPaused(!runtime.current.paused),
+      setChapter: (index) => {
+        if (runtime.current.chapterIndex === index) return;
+        runtime.current.chapterIndex = index;
+        setActiveChapter(index);
+      },
+      restart: () => {
+        runtime.current = createRuntime(runtime.current.resetCount + 1);
+        setStage("intro");
+        setPausedState(false);
+        setActiveChapter(0);
+      },
+    }),
+    [advance, setPaused],
+  );
+
+  return { stage, paused, activeChapter, runtime, actions };
+}
