@@ -49,8 +49,9 @@ export function useAmbientAudio(config: AudioConfig | null) {
       const from = audio.volume;
       const startedAt = performance.now();
       const step = (now: number) => {
-        const t = Math.min(1, (now - startedAt) / (seconds * 1000));
-        audio.volume = from + (target - from) * t;
+        // El timestamp de rAF puede ser anterior a `startedAt`: t < 0 daría volumen < 0.
+        const t = Math.min(1, Math.max(0, (now - startedAt) / (seconds * 1000)));
+        audio.volume = Math.min(1, Math.max(0, from + (target - from) * t));
         if (t < 1) {
           fadeFrame.current = requestAnimationFrame(step);
         } else {
