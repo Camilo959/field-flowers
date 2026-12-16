@@ -65,7 +65,7 @@ Paisaje nuevo o cambiado: editar `chapters` en `journey.config.ts`.
 8. StrictMode: sin doble audio ni doble timeline.
 9. `dispose()` de geometrías, materiales y texturas al desmontar/reiniciar.
 10. Texturas: preferir ninguna. Si hay, ≤ 1024², WebP/KTX2.
-11. Audio: arranca con el primer clic, tolera archivo ausente, fade in/out, silencio, pausa con `visibilitychange`.
+11. Audio (`ambient.ogg`, respaldo `.m4a`, elegido por `canPlayType`): arranca con el primer clic, tolera archivo ausente, fade in/out, silencio, pausa con `visibilitychange`.
 12. Accesibilidad: la mano es un `<button>` con `aria-label`; respeta `prefers-reduced-motion`; contraste ≥ 4.5:1.
 13. TypeScript `strict`, sin `any`.
 14. `?debug` muestra FPS, draw calls (`gl.info`), tier y progreso. Desactivado por defecto.
@@ -82,7 +82,7 @@ mano ≤3000. Multiplicador de cantidad: high 1.0 / medium 0.6 / low 0.35.
 
 ## Flujo de trabajo
 
-- Un hito por sesión (H0–H10 en `docs/MILESTONES.md`), un commit, `git tag hito-N`.
+- Una sesión por fila de la tabla de sesiones en `docs/MILESTONES.md` (D-021); tag con el último hito incluido.
 - Empieza cada hito en **modo plan**.
 - Commits convencionales: `feat:`, `fix:`, `chore:`, `docs:`.
 - Al terminar un hito: resumen de 5 líneas, cómo probarlo, qué sigue.

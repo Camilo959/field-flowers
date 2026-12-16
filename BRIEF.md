@@ -49,7 +49,7 @@ Uso: **una sola persona, una sola vez por sesión**. No hay multiusuario, cuenta
 | Duración | ~73 s: intro+mano ~9 s, campos 3×18 s = 54 s, entrega ~10 s |
 | Plataforma | Prioridad **escritorio**; debe funcionar bien en móvil (vertical) |
 | Idioma | Solo **español** (`<html lang="es">`) |
-| Audio | Música ambiental **aportada por el autor** en `public/audio/ambient.mp3` (MP3 128–192 kbps). El código debe funcionar sin el archivo |
+| Audio | Música ambiental **aportada por el autor** en `public/audio/ambient.ogg` (+ `ambient.m4a` opcional de respaldo; ver D-020). El código debe funcionar sin el archivo |
 | Estado | `useState` para las etapas. **Sin Zustand/Redux** salvo justificación escrita en `DECISIONS.md` |
 | Privacidad | Es un regalo privado: `robots: noindex, nofollow` |
 
@@ -114,7 +114,7 @@ flower-journey/
 │  └─ DECISIONS.md
 ├─ references/                    # imágenes de referencia (las pone el autor)
 ├─ public/
-│  ├─ audio/                      # ambient.mp3 (lo pone el autor)
+│  ├─ audio/                      # ambient.ogg / .m4a (lo pone el autor)
 │  └─ models/                     # solo si algún día hay .glb
 └─ src/
    ├─ app/

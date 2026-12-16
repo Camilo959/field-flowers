@@ -24,6 +24,19 @@ export function validateConfig(config: JourneyConfig): void {
     );
   }
 
+  if (config.audio) {
+    if (config.audio.sources.length === 0) {
+      problems.push(`${at(".audio.sources")} está vacío; usa \`audio: null\` para no tener música`);
+    }
+    config.audio.sources.forEach((source, index) => {
+      if (!/\.(ogg|m4a|mp3)$/i.test(source)) {
+        problems.push(
+          `${at(`.audio.sources[${index}]`)} = "${source}" debe terminar en .ogg, .m4a o .mp3`,
+        );
+      }
+    });
+  }
+
   config.chapters.forEach((chapter, index) => {
     const path = at(`.chapters[${index}] (id: "${chapter.id}")`);
     const [from, to] = chapter.range;

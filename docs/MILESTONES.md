@@ -1,7 +1,26 @@
 # Hitos
 
-Un hito = una sesión, un commit, un tag `hito-N`.
 Antes de cada commit: `npm run lint && npm run typecheck && npm run build`.
+
+## Sesiones (D-021)
+
+Los hitos conservan su número, pero los de poca carga visual se agrupan. Cada
+sesión cierra con un commit `feat:` y el tag del **último** hito que incluye.
+Las sesiones de arte se trabajan con esfuerzo alto y se comparan con
+`docs/references-img/` (D-022).
+
+| Sesión | Hitos | Esfuerzo | Tag |
+|---|---|---|---|
+| 1 | H1 + H2 (+ audio básico de H8) | normal | `hito-2` |
+| 2 | H3 flores (`/lab`) | **alto** | `hito-3` |
+| 3 | H4 campos instanciados + viento | normal/alto | `hito-4` |
+| 4 | H5 pasada de arte | **alto** | `hito-5` |
+| 5 | H6 mano guante | **alto** | `hito-6` |
+| 6 | H7 ramo + mensaje en el mundo (+ polen y reduced-motion de H8) | **alto** | `hito-8` |
+| 7 | H9 + H10 móvil, rendimiento, pulido y despliegue | normal | `hito-10` |
+
+Aprobación visual (H3, H5): se comparan capturas con las referencias; el autor da
+el visto bueno final, sin bloquear la sesión siguiente.
 
 ---
 
@@ -95,10 +114,10 @@ Ramo con flores "héroe", la mano lo ofrece, atmósfera de resplandor tardío,
 hover/toque, mantener = oler (polen + sonido opcional), arrastre con límites,
 mensaje en el mundo.
 
-## H8 — Audio y ambiente
+## H8 — Audio y ambiente (repartido)
 
-Música con fade, botón de silencio, polen, sonidos opcionales,
-`prefers-reduced-motion`.
+Música con fade, botón de silencio y `visibilitychange` → **sesión 1**.
+Polen, sonidos opcionales y `prefers-reduced-motion` → **sesión 6**, con H7.
 
 ## H9 — Móvil y rendimiento
 

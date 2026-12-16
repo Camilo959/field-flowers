@@ -177,7 +177,8 @@ Utilidades:
 - `/lab` es el banco de pruebas de flores con Leva. **Solo existe en
   desarrollo** (`notFound()` en producción). Lo implementa H3.
 
-Audio: el archivo `public/audio/ambient.mp3` lo aporta el autor. **Si no está, la
+Audio: `public/audio/ambient.ogg` (y opcionalmente `ambient.m4a` como respaldo
+para Safari antiguo) lo aporta el autor. **Si no está, la
 experiencia funciona en silencio** — no hay que hacer nada.
 
 ## Despliegue

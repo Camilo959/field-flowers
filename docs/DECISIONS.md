@@ -229,6 +229,36 @@ Se adoptan la decisión y las cifras corregidas.
 
 ---
 
+## 2026-12-15 · Reorganización
+
+### D-020 · Audio con varias fuentes: `ambient.ogg` + respaldo `.m4a`
+
+El autor aportó `public/audio/ambient.ogg` (Ogg Vorbis, 1.7 MB) en vez del
+`ambient.mp3` del brief. Safari antiguo (iOS < 17) no reproduce Ogg Vorbis, así
+que el contrato cambia de `audio.src: string` a `audio.sources: string[]`, en
+orden de preferencia. En tiempo de ejecución se elige la primera fuente que
+`HTMLAudioElement.canPlayType` acepte. Si la elegida no existe (p. ej. el `.m4a`
+aún no está), la experiencia sigue en silencio. `validateConfig` exige al menos una
+fuente con extensión `.ogg`, `.m4a` o `.mp3`. El archivo se pide **después** del
+clic, así que no cuenta para el presupuesto de carga inicial.
+
+### D-021 · Hitos fusionados: 7 sesiones en vez de 10
+
+Aprobado por el autor. H1+H2 van juntos (lógica sin arte) y absorben el audio
+básico de H8. El resto de H8 (polen, reduced-motion) va con H7. H9+H10 se juntan.
+Los números de hito no cambian y el tag lleva el último hito de la sesión. Tabla en
+`docs/MILESTONES.md`.
+
+### D-022 · Las referencias son el criterio de arte para flores y look
+
+El autor autoriza basar las flores (H3) y la pasada de arte (H5) en
+`docs/references-img/`. Las recetas del brief (§10) siguen siendo el punto de
+partida; donde las referencias contradigan un detalle no estructural (curvatura,
+proporciones, número exacto de pétalos dentro del rango), mandan las referencias.
+El autor da el visto bueno final sobre capturas.
+
+---
+
 ## Pendiente de decisión
 
 | # | Tema | Se decide en |

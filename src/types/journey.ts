@@ -50,7 +50,11 @@ export interface JourneyConfig {
   };
   glove: { fingerCount: 3 | 4; color: string; cuffColor: string };
   audio: {
-    src: string;
+    /**
+     * Fuentes en orden de preferencia (`.ogg`, `.m4a`, `.mp3`). Se usa la
+     * primera que el navegador pueda reproducir; si ninguna existe, silencio.
+     */
+    sources: string[];
     volume: number;
     fadeInSec: number;
     fadeOutSec: number;

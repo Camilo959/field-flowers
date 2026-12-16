@@ -98,7 +98,13 @@ export const journey: JourneyConfig = {
   glove: { fingerCount: 3, color: artFlowers.glove, cuffColor: artFlowers.cuff },
 
   // El archivo lo aporta el autor. Si no existe, la experiencia funciona en silencio.
-  audio: { src: "/audio/ambient.mp3", volume: 0.5, fadeInSec: 3, fadeOutSec: 2 },
+  // `.m4a` es el respaldo para Safari antiguo, que no reproduce Ogg Vorbis.
+  audio: {
+    sources: ["/audio/ambient.ogg", "/audio/ambient.m4a"],
+    volume: 0.5,
+    fadeInSec: 3,
+    fadeOutSec: 2,
+  },
 
   chapters: [
     {
@@ -139,11 +145,9 @@ export const journey: JourneyConfig = {
 
   copy: {
     introTitle: "¿Me das la mano?",
-    // BORRADOR — el autor lo edita. Alternativas:
-    //  B: "Para Yuli: que nuestro amor siga floreciendo como un campo de girasoles, cada año más alegre, más fuerte y más lleno de vida."
-    //  C: "Yuli, prometo cuidar lo nuestro como se cuidan los girasoles: buscando la luz juntos, año tras año."
+    // Elegido por el autor (2026-12-15).
     finalMessage:
-      "Yuli, que lo nuestro sea como estas flores amarillas: que crezca, que siempre busque la luz y que siga floreciendo año tras año.",
+      "Para Yuli: que nuestro amor siga floreciendo como un campo de flores, cada año más alegre, más fuerte, lleno de vida y de aprendizajes.",
     restartLabel: "Volver a empezar",
     pauseHintDesktop: "Espacio para pausar",
     pauseHintTouch: "Mantén presionado para pausar",
