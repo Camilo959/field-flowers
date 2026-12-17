@@ -5,7 +5,7 @@
 
 Una mano flotante con guante pregunta *"¿Me das la mano?"*. Al hacer clic, te
 toma de la mano y te lleva en primera persona por un camino entre tres campos de
-flores amarillas —girasoles, margaritas, tulipanes— durante un atardecer cálido.
+flores —girasoles y tulipanes amarillos, margaritas blancas— durante un atardecer cálido.
 En cada campo, una flor se desprende y viaja a la mano. Al final, te entrega un
 ramo con las flores de los tres campos, y te quedas con él: puedes tocarlo,
 olerlo y girarlo.
@@ -83,7 +83,7 @@ registrarla en `registry.ts`. La lógica del recorrido no se toca.
 | Flor | Descripción | Triángulos |
 |---|---|---|
 | Girasol | Disco central con relieve, 2 anillos de 16–21 pétalos, cabeza inclinada al sol, tallo grueso, 2 hojas | ≤ 250 |
-| Margarita | 12–16 pétalos finos radiales, centro naranja en cúpula, tallo corto | ≤ 120 |
+| Margarita | 12–16 pétalos blancos radiales, centro amarillo en cúpula, tallo corto (D-038) | ≤ 120 |
 | Tulipán | Copa de 6 pétalos semiabiertos, 2 hojas largas | ≤ 120 |
 
 ## Arquitectura

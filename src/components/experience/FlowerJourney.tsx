@@ -2,13 +2,16 @@
 
 import { Canvas } from "@react-three/fiber";
 import { useMemo, useState, type RefObject } from "react";
-import { Vector3 } from "three";
+import { Color, Vector3 } from "three";
 import { artFlowers, journey } from "@/content/journey.config";
 import { createLiveAtmosphere } from "@/engine/atmosphere";
 import { createJourneyPath } from "@/engine/pathCurve";
 import { createWindUniforms } from "@/engine/flowers/wind";
 import { detectTier, TIER_SETTINGS, tierOverride } from "@/engine/quality";
 import type { ExclusionCircle } from "@/engine/scatter";
+import { createWorldShading } from "@/engine/shading/worldShading";
+import { JOURNEY_LIGHT_DIRECTION, JOURNEY_SUN_DIRECTION } from "@/engine/sun";
+import { createTerrain } from "@/engine/terrain";
 import type { JourneyActions, JourneyRuntime } from "@/hooks/useJourney";
 import { AtmosphereDriver } from "./AtmosphereDriver";
 import { DebugProbe } from "./DebugProbe";
@@ -20,6 +23,7 @@ import { handoffDistance } from "./handoffMotion";
 import { JourneyDirector } from "./JourneyDirector";
 import { Lighting } from "./Lighting";
 import { Path } from "./Path";
+import { TONE_MAPPING } from "./renderSettings";
 import { Sky } from "./Sky";
 import { WindClock } from "./WindClock";
 
@@ -49,6 +53,9 @@ export default function FlowerJourney({ runtimeRef, actions, reducedMotion, debu
   const [live] = useState(() => createLiveAtmosphere(journey.chapters[0].atmosphere));
   /** Un único uniform de tiempo para el viento de todos los campos. */
   const [wind] = useState(createWindUniforms);
+  /** Uniforms del sombreado del mundo: resplandor, tinte de sombra (D-047). */
+  const [shading] = useState(createWorldShading);
+  const reference = journey.chapters[0].atmosphere;
 
   const world = useMemo(() => {
     const path = createJourneyPath(journey.path.controlPoints);
@@ -57,10 +64,16 @@ export default function FlowerJourney({ runtimeRef, actions, reducedMotion, debu
     const stop = handoffDistance(path.length, journey.timing.walkSec);
     const center = end.clone().addScaledVector(tangent, stop + 1.5);
     const clearing: ExclusionCircle = { x: center.x, z: center.z, radius: CLEARING_RADIUS_M };
-    const start = path.pointAt(0, new Vector3());
-    const groundCenter = [(start.x + end.x) / 2, (start.z + end.z) / 2] as const;
-    return { path, clearing, exclude: [clearing], groundCenter };
-  }, []);
+    const terrain = createTerrain({
+      path,
+      clearing,
+      ground: new Color(reference.ground),
+      leaf: new Color(artFlowers.leaf),
+      dry: new Color(reference.path),
+      regions: journey.chapters.map((chapter) => ({ range: chapter.range, petal: new Color(artFlowers[chapter.flower]) })),
+    });
+    return { path, clearing, exclude: [clearing], terrain };
+  }, [reference.ground, reference.path]);
 
   const bouquetTints = journey.chapters.map((chapter) => artFlowers[chapter.flower]);
 
@@ -75,17 +88,24 @@ export default function FlowerJourney({ runtimeRef, actions, reducedMotion, debu
         far: CAMERA_FAR,
         position: [0, journey.camera.eyeHeight, 0],
       }}
-      gl={{ antialias: true, powerPreference: "high-performance" }}
+      gl={{ antialias: true, powerPreference: "high-performance", toneMapping: TONE_MAPPING }}
     >
       <JourneyDirector runtimeRef={runtimeRef} actions={actions} config={journey} />
       <AtmosphereDriver runtimeRef={runtimeRef} live={live} config={journey} />
       <FirstPersonRig runtimeRef={runtimeRef} path={world.path} config={journey} reducedMotion={reducedMotion} />
-      <WindClock wind={wind} />
+      <WindClock wind={wind} runtimeRef={runtimeRef} gustSec={journey.timing.transitionSec} />
 
-      <Sky live={live} />
-      <Lighting live={live} shadowMapSize={settings.shadowMapSize} />
-      <Ground live={live} center={world.groundCenter} />
-      <Path path={world.path} live={live} clearing={world.clearing} />
+      <Sky live={live} sunDirection={JOURNEY_SUN_DIRECTION} shading={shading} glowReference={reference.sunIntensity} />
+      <Lighting live={live} shadowMapSize={settings.shadowMapSize} lightDirection={JOURNEY_LIGHT_DIRECTION} shading={shading} />
+      <Ground live={live} shading={shading} terrain={world.terrain} />
+      <Path
+        path={world.path}
+        live={live}
+        shading={shading}
+        clearing={world.clearing}
+        terrain={world.terrain}
+        reference={reference}
+      />
       {journey.chapters.map((chapter) => (
         <Field
           key={chapter.id}
@@ -94,6 +114,8 @@ export default function FlowerJourney({ runtimeRef, actions, reducedMotion, debu
           multiplier={settings.flowerMultiplier}
           exclude={world.exclude}
           wind={wind}
+          shading={shading}
+          heightAt={world.terrain.heightAt}
           reducedMotion={reducedMotion}
         />
       ))}

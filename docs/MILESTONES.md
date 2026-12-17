@@ -146,7 +146,29 @@ de escala/rotación/tinte, viento en el vertex shader, tiers de calidad.
 **Hecho cuando:** 60 FPS en escritorio, y `?debug` reporta números dentro del
 presupuesto.
 
-## H5 — Pasada de arte
+## H5 — Pasada de arte ✅ (sesión 4, tag `hito-5`)
+
+- [x] Sol en cuadro (32° a la izquierda, disco a 14°, luz a 22°) (D-045)
+- [x] Cielo procedural: degradado `skyHorizon → skyTop`, disco con corona y
+      bruma que comparte función con la niebla; sin línea en el horizonte (D-046)
+- [x] Luz: relleno y rebote derivados de la atmósfera, translucidez de pétalos y
+      hojas, sombra con tinte de `shadowTint`; nada cae a negro (D-046, D-047)
+- [x] Tone mapping Neutral (A/B frente a ACES) (D-049)
+- [x] Transiciones: todo lee de `live` (`dampLiveAtmosphere`) + ráfaga de viento
+      al cambiar de capítulo (D-053)
+- [x] Densidad: relleno de matas de 9 triángulos en los mismos chunks, por tier,
+      con semidisco tras el final y alfombra lejana en el terreno (D-050, D-052)
+- [x] Suelo en valle suave y camino con borde irregular, todo por vértice, sin
+      texturas (D-050, D-051)
+- [x] Viñeta CSS y scrim difuminado en el mensaje final y en el título de la
+      intro; contraste p5 ≥ 4.5 medido (D-054)
+- [x] Textos de la margarita blanca en ART_DIRECTION §3/§4 y README (D-038)
+- [x] 4 rondas comparadas con las refs. 3, 4 y 5 (D-055); hojas en
+      `docs/captures/h5/`
+- [x] Medido en producción (D-057): high 41 draw calls / 385.520 triángulos /
+      60 FPS; low 33 / 96.680 / 60 FPS; 3 ciclos sin fugas en cada tier
+- Pendiente: aprobación visual del autor sobre las hojas de `docs/captures/h5/`.
+  Para H9: medir `medium` (D-057)
 
 Cielo procedural (2 paradas + disco solar con halo), niebla exponencial, luz con
 sombras de color, transiciones de atmósfera entre capítulos, viñeta, scrim del

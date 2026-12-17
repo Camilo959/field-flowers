@@ -3,15 +3,18 @@
 import { OrbitControls } from "@react-three/drei";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type RefObject } from "react";
-import { Object3D, Vector3, type BufferGeometry, type Group, type InstancedMesh } from "three";
+import { Object3D, type BufferGeometry, type Group, type InstancedMesh, type MeshStandardMaterial } from "three";
 import { journey } from "@/content/journey.config";
 import { createLiveAtmosphere, type LiveAtmosphere } from "@/engine/atmosphere";
-import { FLOWER_MATERIAL_PARAMS } from "@/engine/flowers/material";
+import { FLOWER_MATERIAL_PARAMS, FLOWER_TRANSLUCENCY } from "@/engine/flowers/material";
+import { createWorldMaterial, createWorldShading } from "@/engine/shading/worldShading";
+import { LIGHT_ELEVATION_DEG, SUN_AZIMUTH_DEG, SUN_ELEVATION_DEG, sunDirectionAt } from "@/engine/sun";
 import { useDisposeOnChange } from "@/hooks/useDisposeOnChange";
 import { mulberry32, hashString } from "@/engine/prng";
 import type { FlowerType } from "@/types/journey";
 import { Ground } from "../Ground";
-import { Lighting, SUN_OFFSET } from "../Lighting";
+import { Lighting } from "../Lighting";
+import { TONE_MAPPING } from "../renderSettings";
 import { Sky } from "../Sky";
 import { LabProbe } from "./LabProbe";
 import {
@@ -34,15 +37,15 @@ const SPIN_RAD_PER_SEC = 0.35;
  */
 const SUNFLOWER_YAW_SPREAD = 0.45;
 
-const SUN_REACH = Math.hypot(SUN_OFFSET.x, SUN_OFFSET.z);
+/**
+ * Azimut del sol del recorrido en la convención del lab: grados desde +Z
+ * (detrás de la cámara) hacia −X. `engine/sun` lo mide desde −Z (el rumbo).
+ */
+export const JOURNEY_SUN_AZIMUTH = 180 - SUN_AZIMUTH_DEG;
 
-/** Azimut del sol del recorrido, en grados desde +Z (detrás de la cámara) hacia −X. */
-export const JOURNEY_SUN_AZIMUTH = Math.round((Math.atan2(-SUN_OFFSET.x, SUN_OFFSET.z) * 180) / Math.PI);
-
-/** Mismo sol (altura y distancia) girado a otro azimut. */
-function sunOffsetAt(azimuthDeg: number): Vector3 {
-  const a = (azimuthDeg * Math.PI) / 180;
-  return new Vector3(-Math.sin(a) * SUN_REACH, SUN_OFFSET.y, Math.cos(a) * SUN_REACH);
+/** Una dirección del recorrido (disco o luz, según la altura) girada a otro azimut del lab. */
+function labSunDirection(azimuthDeg: number, elevationDeg: number) {
+  return sunDirectionAt(180 - azimuthDeg, elevationDeg);
 }
 
 /**
@@ -80,7 +83,15 @@ export default function FlowerLab({ flowers, view, background, sunAzimuth, wiref
   const [chapterLive] = useState(() => createLiveAtmosphere(CHAPTER));
   const [neutralLive] = useState(neutralAtmosphere);
   const live = background === "neutral" ? neutralLive : chapterLive;
-  const sunOffset = useMemo(() => sunOffsetAt(sunAzimuth), [sunAzimuth]);
+  // Como en el recorrido: el disco a la altura del sol y la luz unos grados más arriba.
+  const sunDirection = useMemo(() => labSunDirection(sunAzimuth, SUN_ELEVATION_DEG), [sunAzimuth]);
+  const lightDirection = useMemo(() => labSunDirection(sunAzimuth, LIGHT_ELEVATION_DEG), [sunAzimuth]);
+  const [shading] = useState(createWorldShading);
+  // Mismo material que el campo (sin viento): niebla con resplandor, tinte de sombra y translucidez.
+  const material = useMemo(
+    () => createWorldMaterial(shading, FLOWER_MATERIAL_PARAMS, { translucency: { value: FLOWER_TRANSLUCENCY } }),
+    [shading],
+  );
   const controlsRef = useRef<ComponentRef<typeof OrbitControls>>(null);
   const start = LAB_CAMERAS[view];
 
@@ -90,17 +101,18 @@ export default function FlowerLab({ flowers, view, background, sunAzimuth, wiref
       shadows="percentage"
       dpr={[1, 2]}
       camera={{ fov: journey.camera.fov, near: 0.05, far: 220, position: start.position }}
-      gl={{ antialias: true, powerPreference: "high-performance" }}
+      gl={{ antialias: true, powerPreference: "high-performance", toneMapping: TONE_MAPPING }}
     >
-      <DisposeReplaced flowers={flowers} />
-      <Sky live={live} />
-      <Lighting live={live} shadowMapSize={SHADOW_MAP_SIZE} sunOffset={sunOffset} />
-      <Ground live={live} center={[0, -12]} />
+      <DisposeReplaced flowers={flowers} material={material} />
+      <Sky live={live} sunDirection={sunDirection} shading={shading} glowReference={CHAPTER.sunIntensity} />
+      <Lighting live={live} shadowMapSize={SHADOW_MAP_SIZE} lightDirection={lightDirection} shading={shading} />
+      <Ground live={live} shading={shading} center={[0, -12]} />
 
       {flowers.map((flower) => (
         <Specimen
           key={`${flower.type}:${flower.detail}`}
           flower={flower}
+          material={material}
           wireframe={wireframe}
           spin={spin}
         />
@@ -108,7 +120,7 @@ export default function FlowerLab({ flowers, view, background, sunAzimuth, wiref
       {flowers
         .filter((flower) => flower.detail === "field")
         .map((flower) => (
-          <Patch key={flower.type} type={flower.type} geometry={flower.geometry} />
+          <Patch key={flower.type} type={flower.type} geometry={flower.geometry} material={material} />
         ))}
 
       <OrbitControls ref={controlsRef} makeDefault enableDamping={false} />
@@ -118,14 +130,23 @@ export default function FlowerLab({ flowers, view, background, sunAzimuth, wiref
   );
 }
 
-/** Libera las geometrías que se reemplazan, desde dentro del `<Canvas>` (ver `useDisposeOnChange`). */
-function DisposeReplaced({ flowers }: { flowers: readonly LabFlower[] }) {
+/** Libera geometrías y material que se reemplazan, desde dentro del `<Canvas>` (ver `useDisposeOnChange`). */
+function DisposeReplaced({ flowers, material }: { flowers: readonly LabFlower[]; material: MeshStandardMaterial }) {
   const geometries = useMemo(() => flowers.map((flower) => flower.geometry), [flowers]);
+  const materials = useMemo(() => [material], [material]);
   useDisposeOnChange(geometries);
+  useDisposeOnChange(materials);
   return null;
 }
 
-function Specimen({ flower, wireframe, spin }: { flower: LabFlower; wireframe: boolean; spin: boolean }) {
+interface SpecimenProps {
+  flower: LabFlower;
+  material: MeshStandardMaterial;
+  wireframe: boolean;
+  spin: boolean;
+}
+
+function Specimen({ flower, material, wireframe, spin }: SpecimenProps) {
   const groupRef = useRef<Group>(null);
 
   useFrame((_, delta) => {
@@ -134,9 +155,7 @@ function Specimen({ flower, wireframe, spin }: { flower: LabFlower; wireframe: b
 
   return (
     <group ref={groupRef} position={flower.position}>
-      <mesh geometry={flower.geometry} castShadow receiveShadow>
-        <meshStandardMaterial {...FLOWER_MATERIAL_PARAMS} />
-      </mesh>
+      <mesh geometry={flower.geometry} material={material} castShadow receiveShadow dispose={null} />
       {wireframe && (
         <mesh geometry={flower.geometry}>
           <meshBasicMaterial wireframe color={CHAPTER.shadowTint} />
@@ -150,7 +169,7 @@ function Specimen({ flower, wireframe, spin }: { flower: LabFlower; wireframe: b
  * Parcela de prueba: un `InstancedMesh` por flor, dispersión con semilla y
  * escala ±18 %. No es el campo del recorrido (`Field.tsx`: sin chunks, viento ni tinte).
  */
-function Patch({ type, geometry }: { type: FlowerType; geometry: BufferGeometry }) {
+function Patch({ type, geometry, material }: { type: FlowerType; geometry: BufferGeometry; material: MeshStandardMaterial }) {
   const meshRef = useRef<InstancedMesh>(null);
   const { center, radius, count } = LAB_PATCHES[type];
 
@@ -174,12 +193,19 @@ function Patch({ type, geometry }: { type: FlowerType; geometry: BufferGeometry 
     }
     mesh.instanceMatrix.needsUpdate = true;
     mesh.computeBoundingSphere();
+    // `dispose={null}` protege el material compartido; los buffers de instancia se liberan aquí.
+    return () => mesh.dispose();
   }, [type, center, radius, count, geometry]);
 
   return (
-    <instancedMesh key={geometry.uuid} ref={meshRef} args={[geometry, undefined, count]} castShadow receiveShadow>
-      <meshStandardMaterial {...FLOWER_MATERIAL_PARAMS} />
-    </instancedMesh>
+    <instancedMesh
+      key={geometry.uuid}
+      ref={meshRef}
+      args={[geometry, material, count]}
+      castShadow
+      receiveShadow
+      dispose={null}
+    />
   );
 }
 

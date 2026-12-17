@@ -22,6 +22,8 @@ Regla: si `?debug` reporta números fuera de esta tabla, el hito no está hecho.
 | Girasol instanciado | ≤ 250 |
 | Margarita instanciada | ≤ 120 |
 | Tulipán instanciado | ≤ 120 |
+| Mata de relleno instanciada (H5, D-052) | ≤ 10 |
+| Terreno (1 malla, sin sombra) | ~15k |
 | Flor héroe del ramo | ≤ 1500 |
 | Mano (guante) | ≤ 3000 |
 

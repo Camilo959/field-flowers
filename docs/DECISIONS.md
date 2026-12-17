@@ -514,6 +514,324 @@ de CDP; p5 = 60. Los triángulos incluyen la pasada de sombras.
   (estimación, no medida). En H9 se decide si `medium` deja de proyectar sombras
   de flores o baja el multiplicador.
 
+## 2026-12-16 · Sesión 4 (H5)
+
+### D-045 · Sol en cuadro, delante a la izquierda
+
+Decisión del autor (opción recomendada). `engine/sun.ts`:
+
+- disco a 32° a la izquierda del rumbo (−Z) y 14° sobre el horizonte, en cuadro
+  como en las refs. 4 y 5;
+- la luz direccional, con el mismo azimut, a 22° (`LIGHT_ELEVATION_DEG`). A 14°
+  el suelo recibe sen 14° ≈ 0.24 de la luz y las sombras de los tallos cruzan el
+  campo como rayas; a 22° recibe un 55 % más. Los 8° de diferencia con el disco no
+  se perciben (A/B de la ronda 1).
+
+Una sola fuente para la luz, el disco, el resplandor de la niebla y la
+translucidez. El camino gira, así que el sol se mueve en el encuadre: se ve en
+los capítulos 1 y 3; en el 2 queda fuera, a la izquierda, y solo se ve su
+resplandor. El `/lab` usa las mismas constantes: `JOURNEY_SUN_AZIMUTH` (148) se
+deriva de `SUN_AZIMUTH_DEG`, y su luz y su disco van a las mismas alturas que en
+el recorrido.
+
+### D-046 · Cielo procedural y relleno derivados de la atmósfera
+
+**Cielo** (`engine/shading/sky.ts` + `Sky.tsx`). Esfera interior de 200 m que
+sigue a la cámara (`depthTest` y `depthWrite` apagados, se dibuja primero):
+
+- degradado `skyHorizon → skyTop` con curva 0.45;
+- banda de bruma (seno ≤ 0.09) con el color de `fog`;
+- disco de 1.5° con borde de 0.35°: el token `sun` acercado un 45 % al blanco
+  (núcleo que quema);
+- corona de 6° en mezcla *screen*;
+- tramado de ±½ nivel contra las bandas.
+
+**Horizonte sin línea.** Three mezcla la niebla *después* del tone mapping y en
+sRGB (`fogColor` llega en el espacio de salida). Por eso el cielo se calcula en
+sRGB, sin tone mapping, y comparte con la niebla de los materiales la misma
+función GLSL `ffHaze`: el color de la niebla aclarado en pantalla hacia el sol.
+En el horizonte, el suelo con niebla total y el cielo dan el mismo color a la
+fuerza.
+
+**Relleno.** Hemisférica (PERFORMANCE: 1 direccional + 1 hemisférica). Los dos
+colores se derivan de la atmósfera viva:
+
+- cielo: `skyTop` con un 30 % de `shadowTint`, a valor pleno, un 55 % hacia el
+  neutro;
+- suelo (rebote): `ground × sun` a valor pleno, un 40 % hacia el neutro, × 0.45.
+
+La intensidad es `ambientIntensity × 0.55π`. En three ≥ r155 tanto la luz
+directa como la indirecta pasan por Lambert (÷π). En H4 el color de suelo de la
+hemisférica era `shadowTint` (~0.05 en lineal), así que una cara a contraluz
+recibía ~8 % de su albedo y caía a negro (D-044).
+
+En la ronda 1 se probó π: el relleno era 2.5 veces la luz directa sobre el suelo
+y la imagen salió lechosa y lila. Con 0.55π, el suelo en sombra queda a ~0.45
+del valor del suelo al sol (sRGB, cuentagotas en D-057).
+
+### D-047 · Sombreado del mundo: translucidez, sombra con tinte, niebla con resplandor
+
+`engine/shading/worldShading.ts`, inyectado con `onBeforeCompile` sobre
+`MeshStandardMaterial` (luces, sombras y niebla siguen siendo las de three).
+Los uniforms se comparten, uno por `<Canvas>`. Se incrusta `lights_fragment_begin`
+de three 0.186.1 con el bucle direccional parcheado; si el patrón no aparece
+(por ejemplo, tras subir three), lanza un `Error` en vez de pintar mal en
+silencio.
+
+- **Translucidez** (pétalos, hojas, briznas; `FLOWER_TRANSLUCENCY` 0.85, relleno
+  1.0): con `flatShading` la normal mira siempre a la cámara, así que la cara a
+  contraluz es `dot(n, l) < 0`. La luz que llega por detrás la atraviesa, con
+  más fuerza mirando hacia el sol. Se relee la luz **sin sombra** y la sombra
+  solo la atenúa hasta un 60 %: una lámina fina tapa su propia cara trasera en
+  el mapa de sombras.
+- **Sombra con tinte**: lo que la sombra proyectada oscurece gira hacia el tono
+  de `shadowTint` con la misma luminancia, un 18 %. En materiales translúcidos
+  baja al 35 % de eso: con más, un pétalo dorado en sombra vira a salmón
+  (tulipanes de la ronda 2).
+- **Niebla**: la exp² de three sin cambios; solo el color pasa a
+  `ffHaze(fogColor, dir)` (D-046).
+- **Caja de sombras ajustada** (`Lighting.tsx`). Con el sol bajo y de frente, la
+  caja cúbica de 40 × 40 × 90 m se alineaba con el camino y metía ~80 m de flores
+  en el pase de sombras: en el capítulo 1 había 147k triángulos solo de sombras.
+
+  Ahora la caja cubre 16 m de suelo alrededor de un foco 12 m por delante de la
+  cámara, más la sombra más larga que puede llegar desde el lado del sol
+  (3 m / tan e). `top`, `bottom`, `near` y `far` se calculan a partir de
+  `lightDirection`. Cerca del borde de la caja la sombra se desvanece (12 %), así
+  que no se ve la línea donde se acaban las sombras.
+
+### D-048 · Tonos derivados, sin hex nuevos
+
+La paleta no crece (sigue en 6 colores base + `shadowTint`, D-016). Todo lo nuevo
+son mezclas y escalas de tokens existentes. "Neutro" es la operación de
+desaturar hacia gris de igual valor, no un color de la paleta.
+
+| Uso | Derivación |
+|---|---|
+| relleno del cielo | `skyTop` + 30 % `shadowTint`, valor pleno, 55 % hacia el neutro |
+| rebote del suelo | `ground × sun`, valor pleno, 40 % hacia el neutro, × 0.45 |
+| tono de la sombra | `shadowTint` a valor pleno |
+| resplandor y corona | `sun` × fuerza × `sunIntensity` relativa |
+| disco solar | `sun` un 45 % hacia el blanco (núcleo sobreexpuesto) |
+| suelo por vértice | multiplicadores `leaf/ground`, `path/ground`, `pétalo/ground` |
+| alfombra lejana | el mismo suelo, un 60 % hacia `pétalo/ground` del capítulo |
+| franja del camino | el tinte del terreno en ese punto × `ground/path` |
+| matas de relleno | `stem → tint(leaf, pétalo)`; florecilla con `flowerPalette` del capítulo |
+| viñeta y scrims | `Shade` (`shadowTint` del final), 15 % y 55 % |
+
+### D-049 · Tone mapping Neutral en vez de ACES
+
+A/B de la ronda 1 con el mismo encuadre: ACES vira los amarillos saturados hacia
+naranja y aplana las sombras. Neutral (Khronos PBR Neutral, three 0.186) conserva
+el tono de los tokens. Una constante compartida, `TONE_MAPPING` en
+`components/experience/renderSettings.ts`, la usan el recorrido y el `/lab`.
+
+### D-050 · Terreno: valle suave y alfombra lejana
+
+Decisión del autor (valle suave). `engine/terrain.ts`, TS puro.
+
+**Forma.**
+
+- Llano hasta 16 m de la polilínea del camino. Las flores llegan a 14 m, así que
+  todas quedan en llano.
+- Sube 4.5 m en una rampa de 60 m, más 9 m entre 70 y 170 m, con ruido de semilla
+  (± 40 %).
+- Hacia el claro el corredor llano se alarga, así que el valle se cierra delante
+  del final.
+
+**Rejilla.** No uniforme y alineada al mundo: densa junto al camino (2 m) y
+gruesa lejos (hasta 25 m). Son ~14.8k triángulos en 1 draw call, y no proyecta
+sombra. `heightAt` interpola el triángulo exacto dibujado: las matas no flotan.
+
+**Color.** Multiplicadores por vértice sobre `live.ground`, así la transición de
+atmósfera sigue aplicándose:
+
+- manchas de brillo (± 7 %) y grano (± 3 %);
+- zonas hacia `leaf` y calvas hacia `path`;
+- un velo de pétalo del 15 % a 7–28 m del camino.
+
+**Alfombra lejana.** Un segundo atributo, `ffCarpet`: el mismo suelo girado un
+60 % hacia el pétalo del capítulo dentro del valle. El vertex shader mezcla de
+uno a otro entre 14 y 34 m **de la cámara**. De lejos, donde el relleno ya no se
+dibuja, el campo se lee lleno de flores, como en las refs. 3 y 4.
+
+### D-051 · Camino y claro con borde irregular
+
+`buildPathStrip` (`engine/pathCurve.ts`) sustituye a la cinta de H1:
+
+- 6 vértices a lo ancho y borde irregular ± 0.2 m (ruido con semilla,
+  ART_PROPOSAL §4.11);
+- una franja de 0.4 m que funde el color con el del terreno en ese punto;
+- centro un 6 % más claro, borde un 10 % más oscuro y grano de ± 5 % a lo largo.
+
+Son multiplicadores sobre `live.path`. El claro final es un disco de 40 lados
+con el mismo contorno irregular y la misma franja. Todo es color por vértice,
+sin texturas.
+
+### D-052 · Densidad: relleno barato en los mismos chunks
+
+H5 pedía subir la densidad o añadir un relleno bajo. Se eligió el **relleno**, y
+los `count` de `journey.config.ts` **no cambian**: el pico medido en producción
+ya es de 385k triángulos de 400k (D-057), así que no queda margen para más
+flores.
+
+**La mata** (`engine/flowers/cover.ts`) tiene 9 triángulos, ≤ 10 de
+presupuesto: 3 briznas, un tallito y una florecilla de 5 triángulos con los
+tokens del capítulo (`flowerPalette`). Viento, translucidez 1.0, recibe sombra y
+no la proyecta.
+
+**Reparto** (`layoutCover`, `engine/fieldLayout.ts`). Usa la misma partición en
+chunks que las flores (`chunkPartition`) y el multiplicador del tier:
+
+- banda cercana, de 1.15 a 6.5 m del eje: 3.2 matas/m² en high;
+- banda lejana, de 6.5 a 24 m: 1.1/m²;
+- en el último capítulo, un semidisco delante del final en 4 sectores. Sin él,
+  el final mira a un prado vacío (ronda 1).
+
+**Subchunks**: por chunk del camino, cercano, lejano izquierdo y lejano derecho.
+Entero, un chunk de relleno (12 × 48 m) tenía una esfera de culling de ~25 m y
+casi nunca quedaba fuera.
+
+**Desvanecido por distancia en el vertex shader**: la mata encoge de 24 a 36 m
+de la cámara. Un `useFrame` oculta los subchunks que quedan enteros más allá, sin
+saltos.
+
+### D-053 · Ráfaga de viento en el cambio de capítulo
+
+ART_DIRECTION §8. Hay un uniform nuevo, `uWindGust`, en `WindUniforms`.
+`WindClock` detecta el cambio de `chapterIndex` y lo lleva de 0 a 1 y de vuelta a
+0 en `transitionSec`. La amplitud se multiplica por `1 + 1.2 × ráfaga`, y el
+margen de culling (`reach`) incluye ese máximo. Un reinicio (`resetCount`) no
+dispara la ráfaga. El cielo, la luz, el suelo y el relleno leen de `live`, así
+que la transición sigue siendo la de `dampLiveAtmosphere`, sin duplicarla.
+
+### D-054 · Viñeta y scrims del texto (2D)
+
+- **Viñeta** (`ui/Vignette.tsx`). Degradado radial CSS en `Shade`, transparente
+  hasta el 52 % y al 15 % en las esquinas. Va debajo del texto, con
+  `pointer-events-none`. No es post-proceso, así que también va en móvil.
+- **Mensaje final** (ART_DIRECTION §3b). Elipse de `--c-scrim` (`Shade` al 55 %)
+  del tamaño del párrafo más 3 × 2 rem, difuminada 34 px: la meseta queda detrás
+  de todo el texto, sin borde visible. `text-shadow` doble de ART_PROPOSAL §3a con
+  `color-mix` sobre `Shade`.
+
+  El primer intento, un `radial-gradient` con meseta al 58 %, se leía como una
+  mancha oscura (ronda 1).
+- **Título de la intro**. Con el cielo en degradado, detrás del título ya no está
+  el cenit oscuro sino el tramo medio: daba p5 1.74 y mediana 3.30. Lleva el
+  mismo scrim y queda en p5 4.75 y mediana 6.23.
+
+  El contraste se mide con el texto oculto, sobre los píxeles reales de su caja.
+
+### D-055 · Rondas de la pasada de arte
+
+Las capturas son de `?debug&at=` (D-056), a 1600 × 1000, con GPU real. La hoja
+`docs/captures/h5/h5-rondas-ch1.jpg` muestra las rondas una al lado de otra.
+
+**Ronda 0 (base H4).**
+
+- Cielo plano y suelo plano.
+- Las flores a contraluz salen negras.
+- Línea dura en el horizonte.
+- Campo vacío más allá de 14 m.
+
+**Ronda 1 (estructura).**
+
+- Cambios: cielo, disco, valle, camino irregular, relleno, translucidez y
+  `FILL_GAIN = π`.
+- Resultado: lechoso y lila, pétalos de girasol rosados, 450k triángulos.
+
+**Ronda 2 (equilibrio).**
+
+- Relleno a 0.55π y tinte de sombra de 0.35 a 0.18.
+- Translucidez sin la autosombra y luz a 22°.
+- Tone mapping Neutral.
+- Disco más blanco con corona.
+- Relleno de 4/1.6 a 3.2/1.1 matas/m² y desvanecido de 28–42 a 24–36 m.
+- Semidisco del final y scrim difuminado.
+
+**Ronda 3 (presupuesto).**
+
+- Caja de sombras ajustada y desvanecida.
+- Subchunks del relleno.
+- Alfombra lejana.
+
+**Ronda 4 (detalle).**
+
+- Tinte reducido en materiales translúcidos: los tulipanes dejan de verse
+  salmón.
+- Scrim en el título de la intro.
+
+### D-056 · `?debug&at=0.16|0.5|0.84|fin` para capturas
+
+`engine/debugParams.ts`. En el primer frame, `JourneyDirector` salta a ese punto:
+
+- con un progreso: etapa `walking`, `progress`, capítulo, pausa con
+  `timeScale` 0;
+- con `fin`: etapa `bouquet`.
+
+En los dos casos hace `resetCount++` para que la atmósfera y la cámara se
+ajusten al instante. Espacio reanuda la marcha, que es como se grabó la tira de
+transición. Sin `?debug` no hace nada.
+
+### D-057 · Medición de H5 y avisos para H6 y H9
+
+Producción (`next start` en la copia aislada, D-034), con `drive.mjs` como en
+D-044: Chrome headless con GPU real (Intel UHD por ANGLE D3D11), 1600 × 1000,
+`dpr` 1, muestreo cada 0.5 s durante el recorrido completo:
+
+| Tier | Ciclos | Draw calls máx. | Triángulos máx. | FPS caminando (mín. / mediana / p5) | `geo / tex` | Viento en pausa |
+|---|---|---|---|---|---|---|
+| high | 3 | 41 | 385.520 | 27 / 60 / 60 | 10/3 → 14/3, estable | 11.7–13.6 % |
+| low | 3 | 33 | 96.680 | 24 / 60 / 60 | 10/1 → 14/1, estable | 4.7–6.2 % |
+
+Por punto en high (`?debug&at=`):
+
+| Punto | Draw calls | Triángulos |
+|---|---|---|
+| intro | 37 | 330.9k |
+| cap. 1 | 40 | 372.9k |
+| cap. 2 | 37 | 322.3k |
+| cap. 3 | 24 | 153.2k |
+| final | 15 | 66.7k |
+
+En low: 31/92.6k, 28/76.5k, 19/41.2k y 25.5k en el final.
+
+En el capítulo 1, antes de los ajustes de la ronda 3, se desglosó así: relleno
+51k, pase de sombras 147k, resto 205k.
+
+**Contraste.** Texto marfil sobre los píxeles reales de su caja:
+
+| Texto | p5 | Mediana |
+|---|---|---|
+| mensaje final (high) | 7.99 | 8.31 |
+| mensaje final (low) | 7.18 | 8.31 |
+| título de la intro | 4.75 | 6.23 |
+
+**Cuentagotas de sombras** (cap. 1). Las sombras tienen color, son frías
+(azul/rojo 0.22 → 0.51 en el suelo) y no caen a negro.
+
+| | Al sol | En sombra |
+|---|---|---|
+| suelo | (101, 88, 22) | (43, 45, 22) |
+| camino | (158, 105, 48) | (80, 48, 45) |
+| suelo en H4 | — | (55, 48, 3) |
+
+El mínimo de FPS es una muestra aislada de 448 y 456 (p5 = 60). En H4 era de
+36–42. No está atribuido: queda para H9.
+
+- **Para H6/H7:** la esfera de la mano y el ramo siguen siendo los placeholders
+  de H1/H2, sin tocar. La mano y las flores héroe nuevas deberían usar
+  `createWorldMaterial` (o `patchWorldShader`) para recibir la misma niebla, el
+  mismo tinte y, los pétalos, la translucidez.
+- **Para H9:**
+  - `medium` no se midió en esta sesión. En H4 ya pasaba del presupuesto móvil
+    (174k > 150k), y ahora suma el relleno (× 0.6) y el pase de sombras ajustado.
+    Se decide ahí: sombras de flores fuera, o bajar el multiplicador.
+  - El pico de high (385k) deja un 4 % de margen. Si H6/H7 suman la mano
+    (≤ 3000) y las flores héroe (≤ 1500 × 3), cabe; si hace falta más, lo primero
+    que se recorta es el alcance de las sombras (`SHADOW_REACH_M`).
+
 ---
 
 ## Pendiente de decisión

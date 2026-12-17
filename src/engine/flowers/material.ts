@@ -14,3 +14,9 @@ export const FLOWER_MATERIAL_PARAMS = {
   metalness: 0,
   side: DoubleSide,
 } as const satisfies MeshStandardMaterialParameters;
+
+/**
+ * Luz del sol que atraviesa pétalos y hojas a contraluz (H5, D-047). La usan el
+ * campo y el `/lab`, para que el lab enseñe la flor como se ve en el recorrido.
+ */
+export const FLOWER_TRANSLUCENCY = 0.85;

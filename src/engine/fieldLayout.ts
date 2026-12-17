@@ -1,7 +1,7 @@
 import { Euler, Matrix4, Quaternion, Vector3 } from "three";
 import type { JourneyPath } from "@/engine/pathCurve";
 import { hashString, mulberry32 } from "@/engine/prng";
-import { SCATTER_STRIDE, scatterAlongPath, type ExclusionCircle } from "@/engine/scatter";
+import { SCATTER_SCALE_JITTER, SCATTER_STRIDE, scatterAlongPath, type ExclusionCircle } from "@/engine/scatter";
 import type { Chapter, FlowerType } from "@/types/journey";
 
 /** Largo de camino que cubre un chunk: un `InstancedMesh` cada ~12 m para que el culling sirva. */
@@ -50,14 +50,41 @@ export interface FieldLayoutOptions {
 }
 
 /**
+ * Reparto en chunks de un tramo del camino: `ceil(largo / chunkM)` chunks
+ * iguales en `u`. Flores y relleno usan el mismo, así caen en los mismos chunks.
+ */
+export function chunkPartition(
+  path: JourneyPath,
+  range: readonly [number, number],
+  chunkM: number = FIELD_CHUNK_M,
+): { chunkCount: number; chunkOf(u: number): number } {
+  const [u0, u1] = range;
+  const span = u1 - u0;
+  const chunkCount = Math.max(1, Math.ceil((span * path.length) / chunkM));
+  return {
+    chunkCount,
+    chunkOf: (u) => Math.min(chunkCount - 1, Math.max(0, Math.floor(((u - u0) / span) * chunkCount))),
+  };
+}
+
+/** Buffers vacíos por chunk, a partir del quinto campo de cada elemento (`u` o cubo). */
+function allocateChunks(layout: Float32Array, chunkCount: number, chunkOf: (u: number) => number): FieldChunk[] {
+  const counts = new Array<number>(chunkCount).fill(0);
+  for (let i = 0; i < layout.length / SCATTER_STRIDE; i++) counts[chunkOf(layout[i * SCATTER_STRIDE + 4])]++;
+  return counts.map((count) => ({
+    count,
+    matrices: new Float32Array(count * 16),
+    colors: new Float32Array(count * 3),
+  }));
+}
+
+/**
  * Campo de un capítulo repartido en chunks a lo largo del camino. Determinista:
  * la dispersión usa la semilla del capítulo y la variación (orientación, tinte)
  * otra semilla derivada. Sin objetos por flor: solo buffers empaquetados.
  */
 export function layoutField(path: JourneyPath, chapter: Chapter, options: FieldLayoutOptions): FieldChunk[] {
   const { multiplier, exclude, chunkM = FIELD_CHUNK_M } = options;
-  const [u0, u1] = chapter.range;
-  const span = u1 - u0;
   const layout = scatterAlongPath(path, {
     range: chapter.range,
     count: Math.max(1, Math.round(chapter.count * multiplier)),
@@ -66,17 +93,8 @@ export function layoutField(path: JourneyPath, chapter: Chapter, options: FieldL
     exclude,
   });
   const total = layout.length / SCATTER_STRIDE;
-
-  const chunkCount = Math.max(1, Math.ceil((span * path.length) / chunkM));
-  const chunkOf = (u: number) => Math.min(chunkCount - 1, Math.max(0, Math.floor(((u - u0) / span) * chunkCount)));
-
-  const counts = new Array<number>(chunkCount).fill(0);
-  for (let i = 0; i < total; i++) counts[chunkOf(layout[i * SCATTER_STRIDE + 4])]++;
-  const chunks: FieldChunk[] = counts.map((count) => ({
-    count,
-    matrices: new Float32Array(count * 16),
-    colors: new Float32Array(count * 3),
-  }));
+  const { chunkCount, chunkOf } = chunkPartition(path, chapter.range, chunkM);
+  const chunks = allocateChunks(layout, chunkCount, chunkOf);
   const filled = new Array<number>(chunkCount).fill(0);
 
   const orientation = FIELD_ORIENTATION[chapter.flower];
@@ -114,6 +132,145 @@ export function layoutField(path: JourneyPath, chapter: Chapter, options: FieldL
     const k = filled[c]++;
     matrix.toArray(chunk.matrices, k * 16);
     chunk.colors.fill(brightness, k * 3, k * 3 + 3);
+  }
+
+  return chunks.filter((chunk) => chunk.count > 0);
+}
+
+// ---------------------------------------------------------------------------
+// Relleno (H5, D-052): matas baratas en los mismos chunks que las flores.
+// ---------------------------------------------------------------------------
+
+/**
+ * Bandas del relleno, con matas por m² en `high`: más denso junto al camino,
+ * donde se mira de cerca; la banda lejana sube por la ladera del valle.
+ */
+export const COVER_BANDS: readonly { spread: { min: number; max: number }; density: number }[] = [
+  { spread: { min: 1.15, max: 6.5 }, density: 3.2 },
+  { spread: { min: 6.5, max: 24 }, density: 1.1 },
+];
+/**
+ * Más allá del final del camino no hay "a los lados": el último capítulo cierra
+ * el campo con un semidisco delante del claro, en sectores (un chunk cada uno)
+ * para que el culling siga sirviendo. Mismas bandas por distancia al final.
+ */
+const COVER_END_SECTORS = 4;
+/** ± rad de inclinación de cada mata. */
+const COVER_TILT = 0.14;
+/** Brillo por instancia del relleno: un poco más de rango que las flores. */
+const COVER_TINT_MIN = 0.8;
+
+export interface CoverLayoutOptions extends FieldLayoutOptions {
+  /** Altura del suelo dibujado (`Terrain.heightAt`): la mata no flota en la ladera. */
+  heightAt(x: number, z: number): number;
+}
+
+/**
+ * Semidisco delante del final del camino, por bandas de distancia al final, con el
+ * mismo empaquetado que `scatterAlongPath`, con el sector en lugar de `u`.
+ */
+function scatterBeyondEnd(path: JourneyPath, seed: number, multiplier: number, exclude: readonly ExclusionCircle[]): Float32Array {
+  const end = path.pointAt(1, new Vector3());
+  const forward = path.tangentAt(1, new Vector3()).setY(0).normalize();
+  const side = new Vector3(-forward.z, 0, forward.x);
+  const random = mulberry32(seed);
+  const parts: number[] = [];
+  for (const band of COVER_BANDS) {
+    const { min, max } = band.spread;
+    const count = Math.round(((Math.PI * (max * max - min * min)) / 2) * band.density * multiplier);
+    for (let i = 0; i < count; i++) {
+      // Uniforme en área dentro del anillo; ángulo en el semiplano de delante.
+      const radius = Math.sqrt(min * min + random() * (max * max - min * min));
+      const angle = (random() - 0.5) * Math.PI;
+      const scale = 1 + (random() * 2 - 1) * SCATTER_SCALE_JITTER;
+      const rotation = random() * Math.PI * 2;
+      const along = Math.cos(angle) * radius;
+      const across = Math.sin(angle) * radius;
+      const x = end.x + forward.x * along + side.x * across;
+      const z = end.z + forward.z * along + side.z * across;
+      if (exclude.some((c) => (x - c.x) ** 2 + (z - c.z) ** 2 < c.radius ** 2)) continue;
+      const sector = Math.min(COVER_END_SECTORS - 1, Math.floor((angle / Math.PI + 0.5) * COVER_END_SECTORS));
+      parts.push(x, z, scale, rotation, sector);
+    }
+  }
+  return Float32Array.from(parts);
+}
+
+/**
+ * Subchunks del relleno por chunk del camino: la banda cercana entera y la lejana
+ * partida por lados. Una esfera de culling de ~25 m (chunk de 12 m × 48 m de
+ * ancho) casi nunca quedaba fuera; partida, el culling y `drawWithin` sí recortan.
+ */
+const COVER_SUBCHUNKS = 3;
+
+export function layoutCover(path: JourneyPath, chapter: Chapter, options: CoverLayoutOptions): FieldChunk[] {
+  const { multiplier, exclude, heightAt, chunkM = FIELD_CHUNK_M } = options;
+  const length = (chapter.range[1] - chapter.range[0]) * path.length;
+  const partition = chunkPartition(path, chapter.range, chunkM);
+  const closesField = chapter.range[1] >= 1;
+  const bucketCount = partition.chunkCount * COVER_SUBCHUNKS + (closesField ? COVER_END_SECTORS : 0);
+
+  // Cada mata con su subchunk: (x, z, escala, giro, cubo).
+  const point = new Vector3();
+  const side = new Vector3();
+  const items: Float32Array[] = COVER_BANDS.map((band, b) => {
+    const layout = scatterAlongPath(path, {
+      range: chapter.range,
+      count: Math.max(1, Math.round(length * 2 * (band.spread.max - band.spread.min) * band.density * multiplier)),
+      spread: band.spread,
+      seed: hashString(`${chapter.id}:cover:${b}`),
+      exclude,
+    });
+    for (let o = 0; o < layout.length; o += SCATTER_STRIDE) {
+      const u = layout[o + 4];
+      let sub = 0;
+      if (b > 0) {
+        path.pointAt(u, point);
+        path.sideAt(u, side);
+        sub = (layout[o] - point.x) * side.x + (layout[o + 1] - point.z) * side.z >= 0 ? 2 : 1;
+      }
+      layout[o + 4] = partition.chunkOf(u) * COVER_SUBCHUNKS + sub;
+    }
+    return layout;
+  });
+  if (closesField) {
+    // Los sectores del semidisco van detrás de los subchunks del camino.
+    const end = scatterBeyondEnd(path, hashString(`${chapter.id}:cover:end`), multiplier, exclude);
+    for (let o = 0; o < end.length; o += SCATTER_STRIDE) end[o + 4] = partition.chunkCount * COVER_SUBCHUNKS + end[o + 4];
+    items.push(end);
+  }
+  const layout = new Float32Array(items.reduce((sum, band) => sum + band.length, 0));
+  items.reduce((offset, band) => {
+    layout.set(band, offset);
+    return offset + band.length;
+  }, 0);
+
+  const total = layout.length / SCATTER_STRIDE;
+  const chunks = allocateChunks(layout, bucketCount, (bucket) => bucket);
+  const filled = new Array<number>(bucketCount).fill(0);
+  const random = mulberry32(hashString(`${chapter.id}:cover:variation`));
+  const signed = () => random() * 2 - 1;
+  const position = new Vector3();
+  const scale = new Vector3();
+  const euler = new Euler(0, 0, 0, "YXZ");
+  const quaternion = new Quaternion();
+  const matrix = new Matrix4();
+
+  for (let i = 0; i < total; i++) {
+    const o = i * SCATTER_STRIDE;
+    const x = layout[o];
+    const z = layout[o + 1];
+    euler.set(signed() * COVER_TILT, layout[o + 3], signed() * COVER_TILT);
+    quaternion.setFromEuler(euler);
+    position.set(x, heightAt(x, z), z);
+    scale.setScalar(layout[o + 2]);
+    matrix.compose(position, quaternion, scale);
+
+    const c = layout[o + 4];
+    const chunk = chunks[c];
+    const k = filled[c]++;
+    matrix.toArray(chunk.matrices, k * 16);
+    chunk.colors.fill(COVER_TINT_MIN + random() * (1 - COVER_TINT_MIN), k * 3, k * 3 + 3);
   }
 
   return chunks.filter((chunk) => chunk.count > 0);

@@ -13,6 +13,7 @@ import { MuteButton } from "./ui/MuteButton";
 import { PauseHint } from "./ui/PauseHint";
 import { RestartButton } from "./ui/RestartButton";
 import { TransitionVeil } from "./ui/TransitionVeil";
+import { Vignette } from "./ui/Vignette";
 
 const FlowerJourney = dynamic(() => import("./experience/FlowerJourney"), { ssr: false });
 
@@ -119,6 +120,7 @@ export function JourneyApp() {
         reducedMotion={reducedMotion}
         debugPanelRef={debug ? debugPanelRef : null}
       />
+      <Vignette />
 
       <Intro title={journey.copy.introTitle} visible={stage === "intro"} onBegin={handleBegin} />
       <PauseHint

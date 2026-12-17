@@ -2,8 +2,9 @@
 
 import { useFrame } from "@react-three/fiber";
 import { MathUtils } from "three";
-import type { RefObject } from "react";
+import { useRef, useState, type RefObject } from "react";
 import { chapterIndexAt } from "@/engine/chapters";
+import { debugJump, type DebugJump } from "@/engine/debugParams";
 import type { JourneyActions, JourneyRuntime } from "@/hooks/useJourney";
 import type { JourneyConfig } from "@/types/journey";
 import { FRAME_ORDER, MAX_DELTA_SEC } from "./frameOrder";
@@ -17,10 +18,37 @@ interface Props {
   config: JourneyConfig;
 }
 
+/**
+ * `?debug&at=…` (D-056): coloca el recorrido en un punto fijo, en pausa y sin
+ * la pista de pausa de la UI. `resetCount` sube para que atmósfera, cámara y
+ * mano se coloquen sin interpolar.
+ */
+function applyJump(jump: DebugJump, r: JourneyRuntime, actions: JourneyActions, config: JourneyConfig): void {
+  if (jump.kind === "finale") {
+    r.progress = 1;
+    actions.setChapter(config.chapters.length - 1);
+    actions.advance("bouquet");
+  } else {
+    actions.advance("walking");
+    r.progress = jump.progress;
+    actions.setChapter(chapterIndexAt(config.chapters, jump.progress));
+    r.paused = true;
+    r.timeScale = 0;
+  }
+  r.resetCount++;
+}
+
 /** Avanza el reloj del recorrido y dispara los cambios de etapa. Sin render. */
 export function JourneyDirector({ runtimeRef, actions, config }: Props) {
+  const [jump] = useState(() => debugJump(window.location.search));
+  const jumped = useRef(false);
+
   useFrame((_, delta) => {
     const r = runtimeRef.current;
+    if (jump && !jumped.current) {
+      jumped.current = true;
+      applyJump(jump, r, actions, config);
+    }
     const dt = Math.min(delta, MAX_DELTA_SEC);
     r.timeScale = MathUtils.damp(r.timeScale, r.paused ? 0 : 1, PAUSE_LAMBDA, dt);
     const scaled = dt * r.timeScale;

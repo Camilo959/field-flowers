@@ -50,7 +50,7 @@ Derivados de flor y guante. No cuentan como base, son tintes de los anteriores:
 | Token | Hex | De |
 |---|---|---|
 | girasol / centro | `#F2B705` / `#6B3F10` | Butter − luminosidad / tierra medida |
-| margarita / centro | `#FFD84A` / `#E07B1A` | Butter + luz / Ember saturado |
+| margarita / centro | `#FFFBF0` / `#FFD84A` | marfil del guante y del texto / Butter + luz (D-038) |
 | tulipán | `#FFBE1E` | entre girasol y margarita: se distingue por silueta, no solo por color |
 | hoja / tallo | `#57702E` / `#4E6A2A` | verdes medidos oscurecidos para recortar sobre Olive |
 | guante / puño | `#FFFBF0` / `#EDD9B4` | marfil cálido, no blanco quirúrgico |
@@ -98,7 +98,7 @@ Los detalles se afinan en `/lab` (H3) con aprobación visual del autor.
 - **Girasol**: disco central oscuro con relieve, 2 anillos de 16–21 pétalos planos
   y ligeramente curvados, cabeza inclinada hacia el sol, tallo grueso, 2 hojas.
   Presupuesto: ≤250 triángulos.
-- **Margarita amarilla**: 12–16 pétalos finos radiales, centro naranja en cúpula,
+- **Margarita blanca** (D-038): 12–16 pétalos finos radiales, centro amarillo en cúpula,
   tallo corto. Presupuesto: ≤120 triángulos.
 - **Tulipán amarillo**: copa de 6 pétalos (3 exteriores + 3 interiores)
   semiabiertos, 2 hojas largas. Presupuesto: ≤120 triángulos.

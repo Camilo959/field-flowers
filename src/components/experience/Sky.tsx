@@ -1,19 +1,48 @@
 "use client";
 
 import { useFrame } from "@react-three/fiber";
-import { Color, FogExp2 } from "three";
-import type { LiveAtmosphere } from "@/engine/atmosphere";
+import { useMemo, useRef } from "react";
+import { Color, FogExp2, SphereGeometry, type Mesh, type Vector3 } from "three";
+import { deriveSunGlow, type LiveAtmosphere } from "@/engine/atmosphere";
+import { createSkyMaterial, updateSkyMaterial } from "@/engine/shading/sky";
+import type { WorldShading } from "@/engine/shading/worldShading";
+import { useDisposeOnChange } from "@/hooks/useDisposeOnChange";
+
+/** Radio de la cúpula: dentro del `far` de la cámara (220 m), siempre centrada en ella. */
+const SKY_RADIUS_M = 200;
+/** Fuerza del resplandor del sol en la bruma (cielo y niebla). */
+const GLOW_STRENGTH = 0.8;
 
 interface Props {
   live: LiveAtmosphere;
+  /** Unitario, hacia el disco solar. */
+  sunDirection: Readonly<Vector3>;
+  shading: WorldShading;
+  /** `sunIntensity` con la que el resplandor vale `GLOW_STRENGTH` (la del capítulo 1). */
+  glowReference: number;
 }
 
 /**
- * Blockout: fondo = color de niebla, para que el mundo se funda.
- * H5 lo sustituye por el cielo procedural (2 paradas + disco solar).
+ * Cielo procedural (H5): cúpula con degradado de 2 paradas, bruma y disco solar
+ * (`engine/shading/sky`). Mantiene la niebla exponencial de la escena y los
+ * uniforms del resplandor que comparten los materiales del mundo.
  */
-export function Sky({ live }: Props) {
-  useFrame(({ scene }) => {
+export function Sky({ live, sunDirection, shading, glowReference }: Props) {
+  const meshRef = useRef<Mesh>(null);
+  const geometry = useMemo(() => new SphereGeometry(SKY_RADIUS_M, 48, 24), []);
+  const material = useMemo(() => createSkyMaterial(shading), [shading]);
+  // Dentro del Canvas (D-037), al cambiar y al desmontar (regla 9).
+  const geometries = useMemo(() => [geometry], [geometry]);
+  const materials = useMemo(() => [material], [material]);
+  useDisposeOnChange(geometries);
+  useDisposeOnChange(materials);
+
+  useFrame(({ scene, camera }) => {
+    meshRef.current?.position.copy(camera.position);
+    updateSkyMaterial(material, live);
+    shading.uSunDir.value.copy(sunDirection);
+    deriveSunGlow(live, shading.uSunGlow.value, GLOW_STRENGTH, glowReference);
+    // El fondo solo se ve antes de que compile la cúpula: color de la niebla.
     if (scene.background instanceof Color) scene.background.copy(live.fog);
     if (scene.fog instanceof FogExp2) {
       scene.fog.color.copy(live.fog);
@@ -25,6 +54,14 @@ export function Sky({ live }: Props) {
     <>
       <color attach="background" args={[live.fog]} />
       <fogExp2 attach="fog" args={[live.fog, live.fogDensity]} />
+      <mesh
+        ref={meshRef}
+        geometry={geometry}
+        material={material}
+        frustumCulled={false}
+        renderOrder={-1000}
+        dispose={null}
+      />
     </>
   );
 }
