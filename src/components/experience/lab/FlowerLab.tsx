@@ -16,6 +16,7 @@ import { Ground } from "../Ground";
 import { Lighting } from "../Lighting";
 import { TONE_MAPPING } from "../renderSettings";
 import { Sky } from "../Sky";
+import { HandSpecimen, type LabGlove } from "./HandSpecimen";
 import { LabProbe } from "./LabProbe";
 import {
   LAB_CAMERAS,
@@ -76,10 +77,12 @@ export interface FlowerLabProps {
   wireframe: boolean;
   spin: boolean;
   probeRef: RefObject<HTMLPreElement | null>;
+  /** El guante (H6): se dibuja con la vista "guante". */
+  glove: LabGlove;
 }
 
 /** Mundo 3D del `/lab`. Solo cliente: lo carga `app/lab/LabLoader` sin SSR. */
-export default function FlowerLab({ flowers, view, background, sunAzimuth, wireframe, spin, probeRef }: FlowerLabProps) {
+export default function FlowerLab({ flowers, view, background, sunAzimuth, wireframe, spin, probeRef, glove }: FlowerLabProps) {
   const [chapterLive] = useState(() => createLiveAtmosphere(CHAPTER));
   const [neutralLive] = useState(neutralAtmosphere);
   const live = background === "neutral" ? neutralLive : chapterLive;
@@ -103,7 +106,7 @@ export default function FlowerLab({ flowers, view, background, sunAzimuth, wiref
       camera={{ fov: journey.camera.fov, near: 0.05, far: 220, position: start.position }}
       gl={{ antialias: true, powerPreference: "high-performance", toneMapping: TONE_MAPPING }}
     >
-      <DisposeReplaced flowers={flowers} material={material} />
+      <DisposeReplaced flowers={flowers} material={material} glove={glove.model} />
       <Sky live={live} sunDirection={sunDirection} shading={shading} glowReference={CHAPTER.sunIntensity} />
       <Lighting live={live} shadowMapSize={SHADOW_MAP_SIZE} lightDirection={lightDirection} shading={shading} />
       <Ground live={live} shading={shading} center={[0, -12]} />
@@ -123,6 +126,8 @@ export default function FlowerLab({ flowers, view, background, sunAzimuth, wiref
           <Patch key={flower.type} type={flower.type} geometry={flower.geometry} material={material} />
         ))}
 
+      {view === "hand" && <HandSpecimen {...glove} shading={shading} flowerMaterial={material} castShadow />}
+
       <OrbitControls ref={controlsRef} makeDefault enableDamping={false} />
       <CameraRig view={view} controlsRef={controlsRef} />
       <LabProbe panelRef={probeRef} />
@@ -131,8 +136,19 @@ export default function FlowerLab({ flowers, view, background, sunAzimuth, wiref
 }
 
 /** Libera geometrías y material que se reemplazan, desde dentro del `<Canvas>` (ver `useDisposeOnChange`). */
-function DisposeReplaced({ flowers, material }: { flowers: readonly LabFlower[]; material: MeshStandardMaterial }) {
+function DisposeReplaced({
+  flowers,
+  material,
+  glove,
+}: {
+  flowers: readonly LabFlower[];
+  material: MeshStandardMaterial;
+  glove: { dispose(): void };
+}) {
   const geometries = useMemo(() => flowers.map((flower) => flower.geometry), [flowers]);
+  // Aparte: si cambia una flor, el guante no se libera (y al revés).
+  const gloves = useMemo(() => [glove], [glove]);
+  useDisposeOnChange(gloves);
   const materials = useMemo(() => [material], [material]);
   useDisposeOnChange(geometries);
   useDisposeOnChange(materials);

@@ -1,6 +1,7 @@
 "use client";
 
 import { useFrame } from "@react-three/fiber";
+import gsap from "gsap";
 import { useRef, type RefObject } from "react";
 import type { JourneyRuntime } from "@/hooks/useJourney";
 import type { QualityTier } from "@/types/journey";
@@ -39,6 +40,8 @@ export function DebugProbe({ runtimeRef, panelRef, tier, pathLength }: Props) {
       `draw calls ${render.calls}`,
       `triangles  ${render.triangles.toLocaleString("es")}`,
       `geo / tex  ${memory.geometries} / ${memory.textures}`,
+      // Animaciones vivas de primer nivel: debe quedar estable entre ciclos (H6).
+      `gsap       ${gsap.globalTimeline.getChildren(false, true, true).length}`,
       `tier       ${tier}`,
       `stage      ${r.stage}${r.paused ? " (pausa)" : ""}`,
       `progress   ${(r.progress * 100).toFixed(1)} %  ·  ${(r.progress * pathLength).toFixed(1)} / ${pathLength.toFixed(1)} m`,

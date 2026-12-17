@@ -28,6 +28,14 @@ function applyJump(jump: DebugJump, r: JourneyRuntime, actions: JourneyActions, 
     r.progress = 1;
     actions.setChapter(config.chapters.length - 1);
     actions.advance("bouquet");
+  } else if (jump.kind === "stage") {
+    // H6: un instante de la etapa, en pausa (el apretón o la entrega).
+    r.progress = jump.stage === "handoff" ? 1 : 0;
+    actions.setChapter(jump.stage === "handoff" ? config.chapters.length - 1 : 0);
+    actions.advance(jump.stage);
+    r.stageTime = jump.time;
+    r.paused = true;
+    r.timeScale = 0;
   } else {
     actions.advance("walking");
     r.progress = jump.progress;

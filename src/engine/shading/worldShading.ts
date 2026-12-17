@@ -181,6 +181,14 @@ export interface WorldPatchOptions {
    * el relleno ya no se dibuja, el suelo se lee como campo lleno (D-052).
    */
   carpet?: { start: number; end: number };
+  /**
+   * Autoiluminación proporcional al color por vértice (H6, la mano). El guante
+   * vive a un metro de la cámara y casi siempre a contraluz: solo con el relleno
+   * frío, el marfil se lee gris-lavanda. Sumar `color × uLift` a la emisiva lo
+   * sostiene sin aplanar las facetas y sin cambiar el matiz del puño ni de las
+   * costuras (una emisiva plana sí lo haría).
+   */
+  lift?: IUniform<number>;
 }
 
 const CARPET_PARS_GLSL = /* glsl */ `
@@ -217,6 +225,15 @@ export function patchWorldShader(
   fragment = replaceOnce(fragment, "#include <lights_fragment_begin>", patchedLightsChunk());
   fragment = replaceOnce(fragment, "#include <opaque_fragment>", `${SHADOW_TINT_GLSL}\n#include <opaque_fragment>`);
   fragment = replaceOnce(fragment, "#include <fog_fragment>", FOG_GLSL);
+  if (options.lift) {
+    shader.uniforms.uLift = options.lift;
+    fragment = replaceOnce(fragment, "#include <common>", "#include <common>\nuniform float uLift;");
+    fragment = replaceOnce(
+      fragment,
+      "#include <emissivemap_fragment>",
+      "#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * uLift;",
+    );
+  }
   shader.fragmentShader = fragment;
 
   if (options.carpet) {
@@ -229,7 +246,7 @@ export function patchWorldShader(
 
 /** Clave de programa: una variante por combinación de defines. */
 export function worldProgramKey(options: WorldPatchOptions = {}): string {
-  return `ff-world-3:${options.translucency ? "t" : "-"}:${options.carpet ? `c${options.carpet.start}-${options.carpet.end}` : "-"}`;
+  return `ff-world-3:${options.translucency ? "t" : "-"}:${options.carpet ? `c${options.carpet.start}-${options.carpet.end}` : "-"}:${options.lift ? "l" : "-"}`;
 }
 
 /**

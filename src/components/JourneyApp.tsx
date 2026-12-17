@@ -122,7 +122,7 @@ export function JourneyApp() {
       />
       <Vignette />
 
-      <Intro title={journey.copy.introTitle} visible={stage === "intro"} onBegin={handleBegin} />
+      <Intro title={journey.copy.introTitle} visible={stage === "intro"} onBegin={handleBegin} onCue={actions.cue} />
       <PauseHint
         label={coarsePointer ? journey.copy.pauseHintTouch : journey.copy.pauseHintDesktop}
         visible={paused || stage === "hand"}

@@ -1,7 +1,7 @@
 "use client";
 
 import { Canvas } from "@react-three/fiber";
-import { useMemo, useState, type RefObject } from "react";
+import { useMemo, useRef, useState, type RefObject } from "react";
 import { Color, Vector3 } from "three";
 import { artFlowers, journey } from "@/content/journey.config";
 import { createLiveAtmosphere } from "@/engine/atmosphere";
@@ -18,7 +18,8 @@ import { DebugProbe } from "./DebugProbe";
 import { Field } from "./Field";
 import { FirstPersonRig } from "./FirstPersonRig";
 import { Ground } from "./Ground";
-import { HandPlaceholder } from "./HandPlaceholder";
+import { createHandSeam, type HandSeam } from "./hand/handSeam";
+import { JourneyHand } from "./hand/JourneyHand";
 import { handoffDistance } from "./handoffMotion";
 import { JourneyDirector } from "./JourneyDirector";
 import { Lighting } from "./Lighting";
@@ -75,7 +76,8 @@ export default function FlowerJourney({ runtimeRef, actions, reducedMotion, debu
     return { path, clearing, exclude: [clearing], terrain };
   }, [reference.ground, reference.path]);
 
-  const bouquetTints = journey.chapters.map((chapter) => artFlowers[chapter.flower]);
+  /** Costura con H7: la mano deja aquí sus anclajes y las flores recogidas. */
+  const seamRef = useRef<HandSeam>(createHandSeam());
 
   return (
     <Canvas
@@ -120,12 +122,16 @@ export default function FlowerJourney({ runtimeRef, actions, reducedMotion, debu
         />
       ))}
 
-      <HandPlaceholder
+      <JourneyHand
         runtimeRef={runtimeRef}
-        gloveColor={journey.glove.color}
-        bouquetTints={bouquetTints}
-        handoffSec={journey.timing.handoffSec}
+        path={world.path}
+        config={journey}
+        shading={shading}
+        wind={wind}
+        heightAt={world.terrain.heightAt}
+        castShadow={settings.shadowMapSize > 0}
         reducedMotion={reducedMotion}
+        seamRef={seamRef}
       />
 
       {debugPanelRef && (

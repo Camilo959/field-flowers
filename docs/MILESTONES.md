@@ -167,15 +167,45 @@ presupuesto.
       `docs/captures/h5/`
 - [x] Medido en producción (D-057): high 41 draw calls / 385.520 triángulos /
       60 FPS; low 33 / 96.680 / 60 FPS; 3 ciclos sin fugas en cada tier
-- Pendiente: aprobación visual del autor sobre las hojas de `docs/captures/h5/`.
-  Para H9: medir `medium` (D-057)
+- [x] Visto bueno del autor sobre las hojas de `docs/captures/h5/` (sesión 5)
+- Para H9: medir `medium` (D-057)
 
 Cielo procedural (2 paradas + disco solar con halo), niebla exponencial, luz con
 sombras de color, transiciones de atmósfera entre capítulos, viñeta, scrim del
 texto. **La paleta y la tipografía ya están cerradas desde H0.1**; aquí solo se
 implementa el look. Requiere la aprobación del autor sobre el resultado.
 
-## H6 — Mano guante
+## H6 — Mano guante ✅ (sesión 5, tag `hito-6`)
+
+- [x] Guante procedural de caricatura: palma de almohada, 3 dedos + pulgar de
+      punta redonda, puño con borde doblado y costuras. 1272 triángulos
+      (≤ 3000), sin `.glb` ni esqueleto (D-058)
+- [x] Poses por direcciones en el espacio de la cámara: `float`, `beckon`,
+      `open`, `shake`, `grip`, `catch`, `hold`, `offer` (D-059)
+- [x] Material del mundo con `lift`: el marfil no cae a gris a contraluz (D-060)
+- [x] Intro: flota con el reloj real. Con hover o foco se inclina hacia el
+      cursor y saluda. El botón accesible sigue en `ui/Intro` (D-063)
+- [x] `hand`: se acerca, gira la palma, aprieta con rebote y tira hacia el hueco
+      de caminar (D-062)
+- [x] `walking`: va abajo a la derecha y tira al ritmo del paso del rig. En
+      pausa el paso se detiene y la flotación sigue (D-063)
+- [x] Una flor héroe por campo: se desprende, el guante la atrapa, la guarda en
+      el puño y te vuelve a tomar la mano. El manojo (1 → 3) asoma del puño
+      (D-061)
+- [x] `handoff`/`bouquet`: saca el manojo y lo ofrece. La costura `HandSeam`
+      queda lista para H7 (D-061)
+- [x] GSAP: timelines en pausa, arrastradas por `stageTime` o por metros, solo
+      sobre refs, con `useGSAP` y revert. Con reduced-motion: flotación × 0.3,
+      sin saludo ni rebotes y transiciones × 0.6 (D-062)
+- [x] `/lab` → vista `guante`, con la receta y la pose en Leva (D-058, D-059)
+- [x] `?debug&at=hand:t|handoff:t` y línea `gsap` en el panel (D-064)
+- [x] 3 rondas en `/lab` y 3 en el recorrido (D-065). Hojas en
+      `docs/captures/h6/`
+- [x] Medido en producción (D-066):
+  - high: 68 draw calls, 391.918 triángulos, 60 FPS;
+  - low: 47 draw calls, ~101k triángulos, 60 FPS;
+  - 3 ciclos sin fugas en cada tier (`geo/tex` y `gsap` estables).
+- Pendiente: visto bueno del autor sobre las hojas de `docs/captures/h6/`.
 
 Modelo procedural, flotación, reacción al hover, animación de tomar la mano,
 acompañar durante el camino, recoger una flor por campo.

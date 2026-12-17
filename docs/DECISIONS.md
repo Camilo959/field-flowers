@@ -832,6 +832,201 @@ El mínimo de FPS es una muestra aislada de 448 y 456 (p5 = 60). En H4 era de
     (≤ 3000) y las flores héroe (≤ 1500 × 3), cabe; si hace falta más, lo primero
     que se recorta es el alcance de las sombras (`SHADOW_REACH_M`).
 
+## 2026-12-16 · Sesión 5 (H6)
+
+### D-058 · Guante: receta procedural, una geometría por pieza
+
+`engine/hand/glove.ts` tiene la misma forma que las recetas de flor: valores por
+defecto, rangos con etiqueta en español para Leva y presupuesto (3000).
+
+- **Forma.** Todo sale de un torno (`addLathe`) con secciones superelípticas:
+  - palma de "almohada" que se estrecha hacia la muñeca;
+  - puño con el borde doblado y la cara interior oscura;
+  - falanges en cápsula, la distal con la punta algo bulbosa;
+  - 3 costuras en el dorso.
+
+  Colores por vértice y `flatShading`, como las flores.
+- **Dedos.** 3 + pulgar (`journey.glove.fingerCount`). **1272 triángulos**.
+  Cada falange es su propia geometría: palma y puño + 9 falanges + 2 del pulgar
+  = 12 mallas.
+- **Paleta.** `glove` y `cuff` de `journey.glove`. El interior del puño es
+  `cuff` teñido hacia el `shadowTint` del final, y la costura es `glove` hacia
+  `cuff`, algo más oscura. Sin hex nuevos (D-048).
+- **Sin esqueleto ni `.glb`.** `experience/hand/GloveRig.tsx` monta grupos
+  muñeca → nudillo → falanges y aplica la pose desde un ref en `useFrame`.
+- **Coste.** 12 mallas × 2 (color y sombra) = +24 draw calls. Cabe (68 < 120).
+  Si H9 lo necesita, se pueden fusionar la palma y las falanges que no se mueven
+  entre sí.
+
+### D-059 · Poses por direcciones, no por ángulos de Euler
+
+El primer intento con Euler daba orientaciones difíciles de razonar: `offer`
+salía de lado. `engine/hand/poses.ts` describe cada pose en el espacio de la
+cámara:
+
+- `fingers` (+Y local) y `palm` (+Z local). Se ortogonalizan y el pulgar queda
+  en −X. `twist` es un Euler pequeño, solo para retoques.
+- Curl por dedo de 0 a 1, repartido entre las falanges (máx. 78°/92°/64°),
+  abanico, curl y oposición del pulgar, y `offset` respecto a la cámara.
+- 8 poses con nombre: `float`, `beckon`, `open`, `shake`, `grip`, `catch`,
+  `hold`, `offer`.
+- `blendPose`, `blendFingers` y `blendPlacement` escriben en un objeto de
+  salida, sin asignar nada por frame.
+
+### D-060 · `lift`: el marfil a contraluz
+
+El sol está en cuadro (D-045), así que la mano queda a contraluz. Con solo el
+relleno frío se leía gris-lavanda, como ya pasaba con la esfera en H5.
+
+`patchWorldShader` acepta una opción nueva, `lift`, que suma
+`diffuseColor.rgb × uLift` a la emisiva (0.35 en el guante):
+
+- Conserva el color del puño y de las costuras; una emisiva plana los habría
+  igualado.
+- La mano sigue recibiendo la niebla, el tinte de sombra y la luz del mundo
+  (D-057).
+- `lift` entra en la clave del programa.
+
+### D-061 · Coreografía: atrapa y guarda en el puño (elegida por el autor)
+
+- **Flor héroe.** Una por capítulo, con `buildFlower(type, "hero")`: girasol
+  1292, margarita 1000 y tulipán 642 triángulos.
+  - Se planta al 0.72 del rango del capítulo, a 1.35 m del eje, en el borde
+    derecho del camino.
+  - Proyecta sombra mientras está plantada y se mece leyendo `uWindTime`.
+  - Termina antes de la ráfaga de transición (D-053).
+- **Recogida.** Ocurre en una ventana medida en metros de cámara relativos a la
+  flor (−8 → +0.6 m):
+  1. el guante te suelta y gira la palma (`catch`);
+  2. la flor se desprende y vuela en arco (0.9 m; 0.25 m con reduced-motion);
+  3. el guante la atrapa;
+  4. la mete en el borde doblado del puño;
+  5. te vuelve a tomar la mano.
+- **Manojo.** Mientras se camina, el manojo (1 → 3) asoma del puño. En
+  `handoff` el guante abre, lo saca y lo ofrece al centro, más grande
+  (× 1.25). En `bouquet` se queda estable.
+- **Determinista.** `collectedAt` se calcula desde la distancia, así que los
+  saltos de `?debug&at=` y el reinicio salen bien.
+- **Diferencias con STORYBOARD.** Allí cada capítulo sube `bouquetCount`
+  (5/9/7) flores al ramo. En H6 el guante lleva una por campo; el ramo
+  completo es de H7, que se cuelga de `HandSeam` (`gloveRoot`, `gripSocket`,
+  `bunchSocket`, `collected`, `offered`). STORYBOARD dice `hand` ≈ 9 s y la
+  config, `handSec: 4.5`: no se tocó ninguno de los dos.
+
+### D-062 · Timelines de GSAP en pausa, arrastradas con `seek`
+
+- `useGSAP` crea tres timelines en pausa (`hand`, `pick`, `offer`) que solo
+  animan objetos de canales guardados en refs.
+- `useFrame` las mueve con `tl.seek()`:
+  - `hand`, por el `stageTime` de la etapa `hand`;
+  - `pick`, por metros (1 s de timeline = 1 m);
+  - `offer`, por el `stageTime` de `handoff`.
+- Así respetan la pausa (`timeScale`) sin código extra, y tanto los saltos de
+  `?debug` como el reinicio son deterministas.
+- El saludo del hover es el único tween en tiempo real (`contextSafe`): la
+  intro no tiene reloj de recorrido.
+- **Reduced-motion.** Las timelines se reconstruyen (`revertOnUpdate`):
+  `hand` y `offer` duran × 0.6, sin `back.out`, y el arco de la flor es más
+  bajo. Además, la flotación va a × 0.3, el hover solo inclina (sin saludo) y
+  la amortiguación es más rápida.
+- **Montaje doble de StrictMode.** El contexto de `useGSAP` revierte lo que crea
+  el primer montaje, así que no quedan timelines dobles.
+- **Medido en producción.** El panel muestra `gsap 3` en la intro, durante el
+  recorrido, en el final y tras 3 reinicios, en los dos tiers.
+
+### D-063 · Runtime: `distance`, `stridePhase` y `cue`
+
+- `FirstPersonRig` escribe `distance` y `stridePhase` en el runtime (refs). El
+  guante tira al ritmo del paso; en pausa el paso se detiene, pero la flotación
+  sigue (regla 7).
+- `ui/Intro` pasa hover, foco y apuntado por `actions.cue`, sin estado de
+  React. En táctil, `pointerdown` cuenta como hover.
+- Se quita el anillo de hover del botón, porque ahora reacciona el guante. El
+  de `focus-visible` se mantiene.
+
+### D-064 · `?debug&at=hand:t|handoff:t` y línea `gsap`
+
+Amplía D-056. `at=hand:1.8` y `at=handoff:6` saltan a esa etapa y a ese
+`stageTime`, en pausa. Se usaron para las tiras de "tomar la mano" y de
+"entrega".
+
+`DebugProbe` añade `gsap N`: el número de animaciones vivas de primer nivel
+(`globalTimeline.getChildren(false, true, true)`). Sirve para comprobar que no
+quedan timelines huérfanas.
+
+### D-065 · Rondas visuales de H6
+
+Hojas en `docs/captures/h6/`.
+
+**/lab** (`h6-lab-rondas`):
+
+1. **Silueta correcta, con tres fallos.** Se veía gris a contraluz, el puño
+   tenía forma de trompeta y `offer` salía de lado.
+   - Ajustes: poses por direcciones (D-059), `lift` de 0.2 a 0.35 (D-060), y
+     en el puño `wristRatio` 0.78, `cuffFlare` 1.25 y `cuffLength` 0.04.
+2. **`catch` y `hold` correctos** (se ve el dorso con las costuras).
+   - Ajustes: el manojo entra en el puño (anclaje interior, `tuck` 0.3), y
+     `open`, `grip` y `offer` suben en el encuadre.
+3. **Validación.** Las 8 poses leen bien a contraluz.
+
+**Recorrido** (`h6-intro`, `h6-tomar`, `h6-caminando`, `h6-recoger`,
+`h6-final`, `h6-low`):
+
+1. La intro y el capítulo 1 se ven bien, y la recogida funciona.
+   - Problemas: el apretón se leía como un pulgar arriba, y el manojo final era
+     pequeño.
+2. **Ajustes.** `shake` más suelto, y el manojo final más grande (× 1.25), en
+   un abanico más ancho.
+3. **Validación**, sin cambios:
+   - hover (llamar + saludo);
+   - recogidas de margarita y tulipán;
+   - caminando en los 3 capítulos;
+   - tier `low`;
+   - reduced-motion.
+
+**Abierto:**
+
+- La flor héroe plantada no destaca mucho entre las del campo.
+- Durante el `tuck` la flor sale de lado un instante.
+
+Los dos se pueden revisar en H7, cuando el ramo crezca.
+
+### D-066 · Medición de H6
+
+Mismo método que D-057: producción (`next start` en la copia aislada, D-034),
+`drive.mjs`, Chrome headless con GPU real (ANGLE D3D11), 1600 × 1000, `dpr` 1.
+
+| Tier | Ciclos | Draw calls máx. | Triángulos máx. | FPS caminando (mín. / mediana / p5) | `geo / tex` | `gsap` | Viento en pausa |
+|---|---|---|---|---|---|---|---|
+| high | 2 pasadas × 3 | 68 | 391.918 | 11 y 26 / 60 / 59 | 25/3, estable | 3, estable | 11.8–15.1 % |
+| low | 3 | 47 | ~101k | 39 / 60 / 60 | 24/1 → 25/1, estable | 3, estable | 5.1–7.4 % |
+
+- **Margen.** El pico de high es 391.9k: el capítulo 1, con la flor plantada y
+  el guante proyectando sombra. Queda un 2 % por debajo del tope de 400k, así
+  que no hizo falta recortar `SHADOW_REACH_M`.
+- **Mínimos de FPS.**
+  - Son muestras aisladas. Con desglose por ciclo (2.ª pasada de high y low),
+    el mínimo cae en el primer ciclo, y los siguientes quedan en 39–52.
+  - El 11 de la primera pasada de high no tiene ciclo asignado.
+  - Hipótesis, sin atribuir: compilación de programas la primera vez, por
+    ejemplo el pase de profundidad de la flor héroe, que no es instanciada.
+  - En H5 el mínimo era 27. Queda para H9, por ejemplo precompilar con
+    `gl.compile`.
+- **Por punto en high** (`?debug&at=`, dev):
+
+  | Punto | Draw calls | Triángulos |
+  |---|---|---|
+  | intro | 64 | 337.6k |
+  | cap. 1 | 67 | 379.6k |
+  | cap. 2 | 64 | 328.7k |
+  | cap. 3 | 50 | 158.6k |
+  | final | 38 | 72.1k |
+
+- **Para H7.** El final está en 72k triángulos, porque al llegar al claro ya
+  quedan pocos campos en cuadro. Así que el ramo cabe si se suma ahí y sus
+  flores no proyectan sombra. Si en algún punto pasa de 400k, lo primero que
+  se recorta sigue siendo `SHADOW_REACH_M`.
+
 ---
 
 ## Pendiente de decisión

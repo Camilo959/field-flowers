@@ -76,6 +76,8 @@ export function FirstPersonRig({ runtimeRef, path, config, reducedMotion }: Prop
 
     s.phase += ((distance - s.lastDistance) / STRIDE_M) * Math.PI;
     s.lastDistance = distance;
+    r.distance = distance;
+    r.stridePhase = s.phase;
 
     const bob = Math.sin(s.phase) * bobAmplitude * motion;
     const breathe = Math.sin(state.clock.elapsedTime * 0.9) * 0.008 * motion;

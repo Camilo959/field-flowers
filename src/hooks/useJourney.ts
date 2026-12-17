@@ -18,6 +18,23 @@ export interface JourneyRuntime {
   chapterIndex: number;
   /** Sube en cada reinicio: el 3D lo usa para saltar sin interpolar. */
   resetCount: number;
+  /**
+   * Metros recorridos por la cámara, incluida la frenada de la entrega. Lo
+   * escribe `FirstPersonRig`; la mano lo usa para recoger las flores.
+   */
+  distance: number;
+  /** Fase del paso del rig (rad, π por paso): el vaivén de la mano va con ella. */
+  stridePhase: number;
+  /** Hover y foco del botón de la intro, para que el guante reaccione (H6). */
+  cue: IntroCue;
+}
+
+export interface IntroCue {
+  hover: boolean;
+  focus: boolean;
+  /** −1..1 respecto al centro del botón (+Y arriba). */
+  aimX: number;
+  aimY: number;
 }
 
 export interface JourneyActions {
@@ -27,6 +44,8 @@ export interface JourneyActions {
   togglePause(): void;
   setChapter(index: number): void;
   restart(): void;
+  /** Hover/foco del botón de la intro (lo lee el guante 3D). */
+  cue(change: Partial<IntroCue>): void;
 }
 
 /** Etapas en las que el mundo avanza y la pausa tiene sentido. */
@@ -40,6 +59,9 @@ const createRuntime = (resetCount = 0): JourneyRuntime => ({
   stageTime: 0,
   chapterIndex: 0,
   resetCount,
+  distance: 0,
+  stridePhase: 0,
+  cue: { hover: false, focus: false, aimX: 0, aimY: 0 },
 });
 
 export function useJourney(): {
@@ -86,6 +108,9 @@ export function useJourney(): {
         if (runtime.current.chapterIndex === index) return;
         runtime.current.chapterIndex = index;
         setActiveChapter(index);
+      },
+      cue: (change) => {
+        Object.assign(runtime.current.cue, change);
       },
       restart: () => {
         runtime.current = createRuntime(runtime.current.resetCount + 1);

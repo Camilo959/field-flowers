@@ -3,7 +3,7 @@ import type { FlowerType, Vec3 } from "@/types/journey";
 
 /** Escena del `/lab`: dónde va cada flor y desde dónde se mira. Solo datos. */
 
-export type LabView = "overview" | "sunflower" | "daisy" | "tulip" | "patch";
+export type LabView = "overview" | "sunflower" | "daisy" | "tulip" | "patch" | "hand";
 export type LabBackground = "chapter" | "neutral";
 
 export const LAB_VIEW_OPTIONS: Record<string, LabView> = {
@@ -12,6 +12,7 @@ export const LAB_VIEW_OPTIONS: Record<string, LabView> = {
   margarita: "daisy",
   tulipán: "tulip",
   "parcela a 10 m": "patch",
+  guante: "hand",
 };
 
 export function isLabView(value: unknown): value is LabView {
@@ -49,7 +50,16 @@ export const LAB_CAMERAS: Record<LabView, { position: Vec3; target: Vec3 }> = {
   daisy: { position: [0, 0.74, 0.98], target: [0, 0.3, 0.3] },
   tulip: { position: [1.82, 0.64, 1.2], target: [1.82, 0.4, 0.2] },
   patch: { position: [0, 1.6, -20], target: [0, 0.7, -30] },
+  // El ojo del recorrido (H6): misma altura, mirada 7 m por delante y algo baja.
+  hand: { position: [0, 1.6, 9], target: [0, 1.36, 2] },
 };
+
+/**
+ * Cámara virtual del guante en el lab: la del recorrido en la intro. Las poses
+ * están en el espacio de la cámara, así que con la vista "guante" el encuadre
+ * es el mismo que en `/`, sol de frente incluido.
+ */
+export const LAB_HAND_EYE = LAB_CAMERAS.hand;
 
 /** Parcelas de prueba a 10 m de la cámara de `patch` (regla 9, refs. 3–5). */
 export const LAB_PATCHES: Record<FlowerType, { center: [number, number]; radius: number; count: number }> = {
