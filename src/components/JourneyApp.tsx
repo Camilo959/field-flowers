@@ -4,8 +4,10 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { artFlowers, journey } from "@/content/journey.config";
 import { useAmbientAudio } from "@/hooks/useAmbientAudio";
+import { useCueSound } from "@/hooks/useCueSound";
 import { MOVING_STAGES, useJourney } from "@/hooks/useJourney";
 import { useDebugFlag, useMediaQuery } from "@/hooks/useMediaQuery";
+import { BouquetControls } from "./ui/BouquetControls";
 import { DebugPanel } from "./ui/DebugPanel";
 import { FinalMessage } from "./ui/FinalMessage";
 import { Intro } from "./ui/Intro";
@@ -18,6 +20,8 @@ import { Vignette } from "./ui/Vignette";
 const FlowerJourney = dynamic(() => import("./experience/FlowerJourney"), { ssr: false });
 
 const VEIL_MS = 900;
+/** Con `prefers-reduced-motion`, el velo del reinicio es corto. */
+const VEIL_REDUCED_MS = 300;
 /** Mantener presionado en táctil: por debajo de esto es un toque, no una pausa. */
 const HOLD_TO_PAUSE_MS = 200;
 const HANDSHAKE_VIBRATION_MS = 25;
@@ -39,6 +43,8 @@ export function JourneyApp() {
   const audio = useAmbientAudio(journey.audio);
   const coarsePointer = useMediaQuery("(pointer: coarse)");
   const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
+  const smellSound = useCueSound(journey.audio?.smell ?? null, audio.muted);
+  const veilMs = reducedMotion ? VEIL_REDUCED_MS : VEIL_MS;
   const debug = useDebugFlag();
   const debugPanelRef = useRef<HTMLPreElement>(null);
   const [veiled, setVeiled] = useState(false);
@@ -55,12 +61,21 @@ export function JourneyApp() {
     if (veilTimer.current !== null) return;
     setVeiled(true);
     audio.stop();
+    smellSound.stop();
     veilTimer.current = window.setTimeout(() => {
       veilTimer.current = null;
       actions.restart();
       setVeiled(false);
-    }, VEIL_MS);
-  }, [audio, actions]);
+    }, veilMs);
+  }, [audio, smellSound, actions, veilMs]);
+
+  const handleSmell = useCallback(
+    (smelling: boolean) => {
+      if (smelling) smellSound.start();
+      else smellSound.stop();
+    },
+    [smellSound],
+  );
 
   // Escritorio: Espacio alterna la pausa.
   useEffect(() => {
@@ -128,6 +143,14 @@ export function JourneyApp() {
         visible={paused || stage === "hand"}
       />
       <FinalMessage message={journey.copy.finalMessage} visible={stage === "bouquet"} />
+      {stage === "bouquet" && !veiled && (
+        <BouquetControls
+          label={journey.copy.bouquetLabel}
+          hint={coarsePointer ? journey.copy.bouquetHintTouch : journey.copy.bouquetHintDesktop}
+          onCue={actions.bouquetCue}
+          onSmell={handleSmell}
+        />
+      )}
       <RestartButton
         label={journey.copy.restartLabel}
         visible={stage === "bouquet" && !veiled}
@@ -141,7 +164,7 @@ export function JourneyApp() {
           onToggle={audio.toggleMute}
         />
       )}
-      <TransitionVeil visible={veiled} durationMs={VEIL_MS} />
+      <TransitionVeil visible={veiled} durationMs={veilMs} />
       {debug && <DebugPanel panelRef={debugPanelRef} />}
     </main>
   );

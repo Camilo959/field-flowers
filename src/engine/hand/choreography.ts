@@ -1,4 +1,5 @@
-import { Matrix4 } from "three";
+import { Matrix4, Vector3 } from "three";
+import type { JourneyPath } from "@/engine/pathCurve";
 import type { Chapter, FlowerType, JourneyStage } from "@/types/journey";
 
 /*
@@ -54,6 +55,41 @@ export function pickupSpots(chapters: readonly Chapter[]): PickupSpot[] {
   }));
 }
 
+/**
+ * La flor héroe plantada destaca sobre las del campo (H7, pendiente de H6): más
+ * grande que sus vecinas. La margarita es la que más lo necesita (el campo es
+ * de margaritas casi del mismo tamaño).
+ */
+export const PLANT_SCALE: Record<FlowerType, number> = {
+  sunflower: 1.15,
+  daisy: 2.1,
+  tulip: 1.6,
+};
+
+const plantPoint = new Vector3();
+const plantSide = new Vector3();
+const plantBack = new Vector3();
+
+/**
+ * Dónde crece la flor héroe de un capítulo (mundo): a la derecha del camino,
+ * con la cara (+Z de la receta) hacia quien llega, a su escala de plantada.
+ */
+export function plantedMatrix(
+  spot: PickupSpot,
+  path: JourneyPath,
+  heightAt: (x: number, z: number) => number,
+  out: Matrix4 = new Matrix4(),
+): Matrix4 {
+  path.pointAt(spot.progress, plantPoint);
+  path.sideAt(spot.progress, plantSide);
+  plantPoint.addScaledVector(plantSide, PICKUP_SIDE_M);
+  plantPoint.y = heightAt(plantPoint.x, plantPoint.z);
+  path.pointAt(spot.progress - 8 / path.length, plantBack);
+  const yaw = Math.atan2(plantBack.x - plantPoint.x, plantBack.z - plantPoint.z);
+  const k = PLANT_SCALE[spot.flower];
+  return out.makeRotationY(yaw).scale(plantBack.set(k, k, k)).setPosition(plantPoint);
+}
+
 /** Momento de una flor: plantada, en el aire o ya en el manojo. */
 export type PickupPhase = "planted" | "moving" | "held";
 
@@ -95,17 +131,6 @@ export const BUNCH_SLOTS: readonly { fan: number; tilt: number; x: number }[] = 
   { fan: 0.34, tilt: 0.16, x: -0.012 },
 ];
 
-/** En la entrega, las flores salen del puño abiertas en abanico. */
-export const OFFER_SLOTS: readonly { fan: number; tilt: number }[] = [
-  { fan: 0.02, tilt: -0.05 },
-  { fan: -0.42, tilt: -0.18 },
-  { fan: 0.44, tilt: 0.06 },
-];
-
-/** Al ofrecerlas, las flores crecen un poco y se agarran más abajo: el manojo sube. */
-export const OFFER_SCALE = 1.25;
-export const OFFER_GRAB = 0.78;
-
 /**
  * Giro de la flor sobre su tallo en el puño (rad). Con 0 la cara mira hacia
  * los nudillos; en las poses de atrapar y ofrecer el dorso mira a la cámara,
@@ -119,47 +144,56 @@ export const FLIGHT_ARC_REDUCED_M = 0.25;
 
 /**
  * Entrega (`handoff`, segundos de etapa): el guante te suelta, va al centro y
- * saca el manojo del puño. Después, quieto: H7 cuelga ahí el ramo.
+ * saca el manojo del puño; las tres flores recogidas suben a su hueco del ramo
+ * y el resto **brota** del puño (H7). Después, el mensaje.
  */
 export const OFFER_WINDOW = {
   release: [0.4, 1.6],
   present: [0.9, 3.2],
   bunch: [1.6, 3.6],
+  bloom: [3.0, 6.2],
 } as const;
+
+/** Segundo de `handoff` en el que empieza a escribirse el mensaje en el cielo. */
+export const MESSAGE_START_SEC = 6.4;
 
 const local = (...steps: Matrix4[]) => steps.reduce((acc, m) => acc.multiply(m), new Matrix4());
 
 /**
  * Matrices locales de una flor respecto a los anclajes del guante:
  *
- * - `held` y `offer` (anclaje `grip`): el tallo cruza el puño en X y la cabeza
- *   sale por el lado del pulgar (−X), con la cara hacia los nudillos (+Y).
+ * - `held` (anclaje `grip`): el tallo cruza el puño en X y la cabeza sale por
+ *   el lado del pulgar (−X), con la cara hacia los nudillos (+Y).
  * - `bunch` (anclaje `bunch`, dorso del puño): la flor apunta hacia el brazo
  *   (−Y), con la cara hacia fuera (−Z), como metida en la manga.
+ *
+ * `geometryHeight` permite colocar en el mismo sitio otra geometría de la misma
+ * flor con otro tallo (la del ramo, H7): la cabeza queda donde estaba y el
+ * tallo sobrante se esconde en la manga.
  */
-export function holdMatrices(type: FlowerType, height: number, index: number): { held: Matrix4; bunch: Matrix4; offer: Matrix4 } {
+export function holdMatrices(type: FlowerType, height: number, index: number): { held: Matrix4; bunch: Matrix4 } {
+  const look = HELD_LOOK[type];
+  return {
+    held: local(
+      new Matrix4().makeRotationZ(Math.PI / 2),
+      new Matrix4().makeRotationY(Math.PI / 2 + FIST_FACE_TURN),
+      new Matrix4().makeScale(look.scale, look.scale, look.scale),
+      new Matrix4().makeTranslation(0, -look.grab * height, 0),
+    ),
+    bunch: bunchMatrix(type, height, index),
+  };
+}
+
+export function bunchMatrix(type: FlowerType, height: number, index: number, geometryHeight = height): Matrix4 {
   const look = HELD_LOOK[type];
   const slot = BUNCH_SLOTS[index % BUNCH_SLOTS.length];
-  const fan = OFFER_SLOTS[index % OFFER_SLOTS.length];
-  const scale = (k = 1) => new Matrix4().makeScale(look.scale * k, look.scale * k, look.scale * k);
-  const inFist = (rotZ: number, tilt: number, k = 1, grab = 1) =>
-    local(
-      new Matrix4().makeRotationZ(Math.PI / 2 + rotZ),
-      new Matrix4().makeRotationY(Math.PI / 2 + FIST_FACE_TURN),
-      new Matrix4().makeRotationX(tilt),
-      scale(k),
-      new Matrix4().makeTranslation(0, -look.grab * grab * height, 0),
-    );
-  return {
-    held: inFist(0, 0),
-    offer: inFist(fan.fan, fan.tilt, OFFER_SCALE, OFFER_GRAB),
-    bunch: local(
-      new Matrix4().makeTranslation(slot.x, 0, 0),
-      new Matrix4().makeRotationX(Math.PI),
-      new Matrix4().makeRotationZ(slot.fan),
-      new Matrix4().makeRotationX(slot.tilt),
-      scale(BUNCH_SCALE),
-      new Matrix4().makeTranslation(0, -look.tuck * height, 0),
-    ),
-  };
+  const k = look.scale * BUNCH_SCALE;
+  return local(
+    new Matrix4().makeTranslation(slot.x, 0, 0),
+    new Matrix4().makeRotationX(Math.PI),
+    new Matrix4().makeRotationZ(slot.fan),
+    new Matrix4().makeRotationX(slot.tilt),
+    new Matrix4().makeScale(k, k, k),
+    new Matrix4().makeTranslation(0, -(geometryHeight - (1 - look.tuck) * height), 0),
+  );
 }

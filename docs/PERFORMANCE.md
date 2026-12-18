@@ -52,3 +52,29 @@ etapa. Desactivado por defecto. Sin el flag, cero impacto.
 - Un único uniform de tiempo compartido por todos los materiales de viento.
 - Frustum de sombra pequeño que sigue a la cámara, no el mundo entero.
 - Polen como `Points` / instancing, no como meshes.
+
+## Polen por tier (H8, D-072)
+
+Todo el polen es **una** draw call: quads instanciados, con el movimiento en el
+vertex shader y `frustumCulled = false`.
+
+| Tier | Ambiente | Halo de la flor héroe | Ramo | Total |
+|---|---|---|---|---|
+| high | 260 | 36 | 104 | 400 |
+| medium | 84 | 18 | 48 | 150 |
+| low | 84 | 18 | 48 | 150 |
+
+`prefers-reduced-motion` no cambia la cantidad. Reduce la densidad del
+ambiente (× 0.5), la velocidad (× 0.4) y el soplo del ramo (× 0.5).
+
+## Final (H7, D-075)
+
+Ramo de 21 flores héroe, corona, polen, mensaje (troika, contorno y relleno) y
+bruma. Las flores del ramo no proyectan sombra.
+
+| Tier | Draw calls | Triángulos |
+|---|---|---|
+| high | 43 | 90.5k |
+| low | 29 | 47.4k |
+
+El pico de high sigue en el capítulo 1 (392.7k).

@@ -29,9 +29,10 @@ function applyJump(jump: DebugJump, r: JourneyRuntime, actions: JourneyActions, 
     actions.setChapter(config.chapters.length - 1);
     actions.advance("bouquet");
   } else if (jump.kind === "stage") {
-    // H6: un instante de la etapa, en pausa (el apretón o la entrega).
-    r.progress = jump.stage === "handoff" ? 1 : 0;
-    actions.setChapter(jump.stage === "handoff" ? config.chapters.length - 1 : 0);
+    // H6/H7: un instante de la etapa, en pausa (el apretón, la entrega, el ramo).
+    const ending = jump.stage !== "hand";
+    r.progress = ending ? 1 : 0;
+    actions.setChapter(ending ? config.chapters.length - 1 : 0);
     actions.advance(jump.stage);
     r.stageTime = jump.time;
     r.paused = true;

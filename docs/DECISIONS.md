@@ -1027,6 +1027,259 @@ Mismo método que D-057: producción (`next start` en la copia aislada, D-034),
   flores no proyectan sombra. Si en algún punto pasa de 400k, lo primero que
   se recorta sigue siendo `SHADOW_REACH_M`.
 
+## 2026-12-17 · Sesión 6 (H7 + polen y reduced-motion de H8)
+
+### D-067 · Ramo: cúpula de 21 flores héroe, 4 draw calls
+
+`engine/bouquet/layout.ts` (TS puro) + `experience/bouquet/Bouquet.tsx`.
+
+- **Cantidad**: `Σ bouquetCount` de la config (5 + 9 + 7 = 21). Todas son
+  `buildFlower(type, "hero")` con dos ajustes por tipo, `height` y `headTilt`
+  (`bouquetRecipeOverrides`). Así los tallos llegan al puño y las caras miran
+  hacia ti.
+- **Composición**:
+  - Las cabezas van en puntos de Fibonacci dentro de una elipse (0.125 ×
+    0.105 m) y se relajan 80 iteraciones para no solaparse.
+  - La profundidad sale de una cúpula (`dome` 0.1, `back` 0.035): el centro
+    sobresale y los bordes se van atrás.
+  - Los 5 girasoles se reparten por muestreo del punto más lejano. Margaritas y
+    tulipanes se intercalan con un Bresenham, así que no hay manchas de un
+    solo tipo.
+  - Cada flor tiene el tallo de su cabeza al puño (+Y), y la cara (+Z) hacia la
+    cámara con un 75 % hacia fuera y un giro con semilla.
+- **Corona** (`collar.ts`): 8 hojas con `addBlade`, solo a los lados y detrás
+  (hueco delantero de 130°), para que el puño se vea. Colores `leaf`/`stem`.
+- **Dibujo**: un `InstancedMesh` por tipo + la corona, sin sombra proyectada.
+  Material `createWorldMaterial` con translucidez y `lift` 0.16, el resplandor
+  tardío.
+  - El brillo por instancia (`setColorAt`) da la reacción al hover sin
+    materiales extra.
+  - Geometrías y materiales se liberan con `useDisposeOnChange`, dentro del
+    Canvas.
+
+### D-068 · Entrega y pendientes de H6
+
+- **`OFFER`** pasa de `[0.07, -0.24, -0.8]` a `[0.07, -0.205, -0.7]`: más
+  cerca y más arriba. La cúpula queda en el centro y deja libre el tercio
+  superior.
+  - `OFFER_WINDOW.bloom` = [3.0, 6.2] s y `MESSAGE_START_SEC` = 6.4.
+  - Se eliminan `OFFER_SLOTS`, `OFFER_SCALE`, `OFFER_GRAB` y
+    `holdMatrices().offer`.
+- **Continuidad**:
+  - Las 3 flores recogidas mezclan de su matriz del manojo (`bunchMatrix`, con
+    la geometría del ramo) a su hueco según `seam.offered`, con un arco leve.
+  - Las otras 18 brotan del centro hacia fuera. Es una timeline de GSAP en
+    pausa (`back.out`, 1.15 s cada una), arrastrada por el `stageTime` como en
+    D-062.
+  - `JourneyHand` oculta sus flores en `handoff`/`bouquet`.
+- **Flor plantada legible** (D-065):
+  - escala de plantada por tipo (`PLANT_SCALE`): girasol × 1.15, margarita
+    × 2.1 y tulipán × 1.6. Con × 1.6 la margarita seguía sin distinguirse a
+    9 m;
+  - `lift` 0.12 en su material;
+  - un halo de polen que orbita su cabeza desde 30 m antes. Las motas pasaron de
+    2–3.4 cm a 4.5–7.5 cm, porque a 9 m no se veían.
+- **`tuck` de lado** (D-065):
+  - La mezcla se parte en dos tramos: `held` → erguida en el borde del puño
+    (orientación de la cámara con −0.25 rad de giro) → `bunch`, según
+    `regrip`. El slerp ya no pasa por la horizontal.
+  - Además, mientras el guante se abre para atrapar la siguiente flor, las ya
+    guardadas se mezclan hacia esa misma orientación erguida. Antes se tumbaban
+    a la derecha del puño (se vio en la recogida de la margarita).
+- **Mirada en el final**: el look-around del puntero va a × 0.2 en
+  `handoff`/`bouquet` (`ENDING_LOOK_AROUND`). A × 1, pasar el puntero por el
+  ramo inclinaba la cámara y sacaba el mensaje del cuadro.
+
+### D-069 · Fuente del mensaje en 3D: woff estático generado de la misma Newsreader
+
+troika-three-text 0.52.5 (dentro de drei 10.7.9) **no lee woff2**
+(`throw 'woff2 fonts not supported'`), y `next/font` solo sirve woff2.
+
+- La caché de `next/font` ya tiene la Newsreader Italic variable (latin).
+  fontTools (Python local) la instancia a `wght` 400 y la guarda como `.woff`:
+  `public/fonts/newsreader-italic-400.woff`, 32 KB, 224 glifos, con ñ, ¿ y
+  ligaduras.
+- Licencia OFL 1.1 junto al archivo (`OFL-Newsreader.txt`).
+- Es un asset, no una dependencia: no hay nada nuevo en `package.json`.
+- Se descartaron dos alternativas:
+  - descargar la fuente de Google Fonts, porque sería otra versión y otra red;
+  - SDF propio, porque ya hay troika.
+
+### D-070 · Mensaje en el mundo: troika, por palabras, halo y bruma
+
+`experience/bouquet/SkyMessage.tsx`. `ui/FinalMessage.tsx` queda como `<p>`
+`sr-only` con `aria-live`.
+
+- **Colocación**:
+  - fijo en el mundo, a 9 m de la pose final de la cámara y 17° sobre el
+    horizonte, mirando al ojo;
+  - `fontSize` = 3.1 % del alto visible, `maxWidth` ≈ 15.5 em (~34 caracteres)
+    y como mucho el 80 % del ancho.
+  - En vertical se escala por el aspecto, con un mínimo de × 0.76 (≈ 20 px a
+    390 × 844) y el 88 % del ancho. Con el × 1.15 inicial el párrafo se iba a
+    6 líneas, se cortaba arriba y lo tapaba el ramo.
+- **Aparición por palabras** (ART_DIRECTION §7):
+  - `colorRanges` codifica el índice de palabra en R por carácter (troika
+    respeta las ligaduras). Un `onBeforeCompile` del material base, que troika
+    encadena, calcula el fundido y la subida en el vertex shader.
+  - El color real sale de un uniform. `uTroikaUseGlyphColors` distingue el
+    relleno del pase de contorno.
+  - Stagger 0.13 s, fundido 0.9 s y subida de 0.3 em. Con reduced-motion:
+    0.05 s, 0.5 s y sin subida.
+- **Material**: `MeshBasicMaterial` marfil (`textOnSky`), sin tone mapping ni
+  niebla. Halo con `outlineBlur` 45 % en `shadowTint` del final, al 55 %.
+- **Bruma**: un plano sin textura detrás del párrafo, el scrim de §3b llevado
+  al mundo.
+  - Color y opacidad salen del token `textScrim`, que se usa al 62 %.
+  - Caída radial con meseta 0.3 y márgenes de 3.4 × 3 em.
+  - Aparece al ritmo de las palabras (75 % de la aparición completa). Si se
+    adelanta, con medio párrafo encendido se lee como una mancha.
+- **Contraste**: texto marfil frente a los píxeles reales de su caja, con
+  `?debug&msg=bg` (oculta el relleno y conserva halo y bruma), a 1600 × 1000:
+
+  | Variante | Caja p5 | Caja mediana | Bajo glifos p5 |
+  |---|---|---|---|
+  | solo halo | 3.73 | 5.61 | 5.89 |
+  | bruma al 100 % | 7.19 | 11.93 | 11.26 (se leía como mancha) |
+  | bruma × 0.55, meseta 0.15 | 4.22 | 7.82 | 7.10 |
+  | **final** × 0.62, meseta 0.3 (high / low) | **4.63 / 4.62** | 8.61 | 7.90 |
+  | final, 390 × 844, low | 5.16 | 8.64 | 8.45 |
+
+- `?debug` imprime `message x y w h` (caja en pantalla) para medir.
+
+### D-071 · Interacción con el ramo y sonido de oler (P-3 cerrado)
+
+- **`ui/BouquetControls.tsx`**: un `<button>` circular sobre el ramo, con
+  `aria-label` (`copy.bouquetLabel`) y foco visible. Solo existe en `bouquet`.
+  - Puntero: el hover escribe NDC. Mantener 260 ms sin moverse = oler. Arrastrar
+    más de 6 px = girar (con `setPointerCapture`). En táctil, un toque mece y
+    mantener huele.
+  - Teclado: con foco, la flor central reacciona. Enter/Espacio mantenido =
+    oler, flechas = ±15° y Home = centrar.
+  - Debajo hay una pista (`bouquetHintDesktop`/`Touch`) que se va al primer
+    gesto.
+- **Runtime**: `bouquet = { hover, focus, x, y, pokes, smelling, turnYaw,
+  turnPitch }` + `actions.bouquetCue`. No hay estado de React por frame. En el
+  3D se amortigua `smell`, y el giro pasa por un límite suave (`tanh`): ±40° de
+  yaw y ±12° de pitch. Con ±50° el ramo de perfil se leía plano.
+- **Reacción**:
+  - se proyectan las 21 cabezas y la más cercana al puntero recibe energía de
+    balanceo (0.15 rad, 1.1 Hz), que decae;
+  - un toque = 1 y el foco mece la del centro;
+  - al oler, el guante acerca el ramo (`SMELL_REACH` [0, −0.035, 0.1] m) y lo
+    inclina hacia ti, y el polen sopla. Al principio subía el ramo sobre el
+    mensaje, así que se cambió la subida por una bajada.
+- **Sonido (P-3)**: `hooks/useCueSound.ts`, con
+  `audio.smell = ["/audio/smell.ogg", "/audio/smell.m4a"]`.
+  - Se crea en el primer gesto y elige la fuente con `canPlayType`.
+  - Si falta el archivo, hay silencio (no se incluye ninguno).
+  - Hace fade in 0.35 s / out 0.9 s, respeta el silencio y se pausa con
+    `visibilitychange`.
+  - Es seguro en StrictMode: nada corre al montar.
+
+### D-072 · Polen: un `InstancedBufferGeometry`, todo en el shader
+
+`engine/pollen.ts` + `experience/Pollen.tsx`.
+
+- Quads con billboard en el espacio de vista y un disco suave en el fragment,
+  sin textura. Material `ShaderMaterial` sin tone mapping (sRGB crudo, como el
+  cielo), en los tokens `daisyCenter` y `sun`. La niebla se los come con la
+  distancia.
+- **Tres grupos**, por uniforms:
+  1. **ambiente**: una caja de 18 × 4.2 × 18 m que envuelve a la cámara con
+     wrap y deriva con el viento. La densidad sale de `chapter.ambient.pollen`;
+     en el final es el 75 % del último capítulo.
+  2. **halo**: orbita la flor héroe que toca (D-068).
+  3. **ramo**: sale de la cúpula hacia ti. Con `seam.pollenBurst` (oler o
+     brotar) salen más, más rápidas y más lejos.
+- El tiempo es el reloj del viento, que sigue vivo en pausa (regla 7).
+- Cantidades en PERFORMANCE.md. En GLSL, `active` es palabra reservada: la
+  variable se llama `lit`.
+
+### D-073 · `prefers-reduced-motion` en toda la experiencia
+
+Lo de antes se mantiene: el rig sin bob ni look-around, la mano (D-062) y el
+viento. Lo nuevo:
+
+- **polen**: ambiente × 0.5, velocidad × 0.4 y soplo × 0.5;
+- **brote del ramo**: sin rebote (`power2.out`) y × 0.6 de duración;
+- **hover**: balanceo × 0.3, inclinación al oler × 0.3 y acercamiento × 0.5;
+- **mensaje**: solo fundido, más corto;
+- **2D**: velo de transición de 300 ms, y `motion-reduce:` en `Intro`,
+  `RestartButton`, `PauseHint` y la pista del ramo.
+
+### D-074 · Rondas visuales de H7
+
+Hojas en `docs/captures/h7/` (`h7-rondas` las compara).
+
+**Composición:**
+
+1. **Ronda 1.** Funcionaba de punta a punta, pero tenía cinco problemas:
+   - el ramo, demasiado grande, tapaba «de vida y»;
+   - la cúpula iba pegada al puño;
+   - el guante apenas se veía;
+   - las caras formaban una pared plana;
+   - dominaban los girasoles.
+2. **Ronda 2.** Cúpula menor y más alta, tallos largos (1.58 / 0.95 / 0.9),
+   caras hacia fuera, cúpula con profundidad y corona abierta por delante.
+   - `OFFER` más arriba y el mensaje a 17°, para que la pista y «Volver a
+     empezar» no caigan sobre el guante.
+
+**Interacción:**
+
+1. **Ronda 1.** El look-around inclinaba la cámara al pasar por el ramo, oler
+   subía el ramo sobre el texto y el giro a 50° se leía plano.
+2. **Ronda 2.** Look-around × 0.2, oler con bajada y acercamiento, yaw ±40° y
+   balanceo más visible.
+   - Píxeles que cambian en el área del ramo: reposo frente a hover 12.9 %,
+     entre dos hovers 16.9 % y reposo frente a toque 20.0 %.
+
+**Mensaje**: 4 rondas de contraste (D-070).
+
+**Recoger** (`h7-recoger`): validado con el girasol (tira del `tuck` de −2.6 a
+−0.9 m, siempre erguida), la margarita y el tulipán.
+
+**No hecho**: la bruma del horizonte que se lee como muro rosado (el opcional
+7). Queda para H9 (D-076).
+
+### D-075 · Medición de H7
+
+Mismo método que D-066: producción (`next start` en la copia aislada),
+`drive.mjs`, Chrome headless con GPU real, 1600 × 1000. Cada ciclo incluye
+ahora hover, oler 2.2 s y arrastrar antes de «Volver a empezar».
+
+| Tier | Ciclos | Draw calls máx. | Triángulos máx. | FPS caminando (mín. / mediana / p5) | `geo / tex` | `gsap` | Viento en pausa |
+|---|---|---|---|---|---|---|---|
+| high | 3 | 69 | 392.718 | 15, 33, 58 por ciclo / 60 / 59 | 25/3 → 32/4 en el 1.er final, estable | 4, estable | 5.5–15.4 % |
+| low | 3 | 48 | 101.106 | 43, 48, 44 / 60 / 60 | 25/1 → 32/2 en el 1.er final, estable | 4, estable | 5.9–6.7 % |
+
+- **Final**: high 43 draw calls / 90.5k triángulos, low 29 / 47.4k.
+  - Antes del ramo eran 38 / 72.1k.
+  - El ramo, la corona, el polen, el texto (relleno + contorno) y la bruma
+    suman ~18k triángulos y 5 draw calls.
+  - Oler y girar no cambian las cifras.
+- **`geo/tex`**: sube una vez en el primer final (ramo, corona, polen, bruma y
+  el atlas SDF de troika) y no vuelve a subir en los ciclos 2 y 3. El texto
+  queda montado toda la sesión, así que el atlas se genera una vez.
+- **Pico**: sigue en el capítulo 1 (392.7k, un 1.8 % bajo el tope), igual que
+  en H6. No hizo falta recortar `SHADOW_REACH_M`.
+- **Mínimos de FPS**: muestras aisladas en los dos primeros ciclos de high, el
+  mismo patrón que D-066. Queda para H9.
+
+### D-076 · Pendientes para H9
+
+- **Vertical**:
+  - el ramo llena el ancho;
+  - «Volver a empezar» cae sobre el guante;
+  - la pista ocupa dos líneas.
+
+  El mensaje ya escala (D-070).
+- **Bruma del horizonte**: se lee como muro rosado en el capítulo 2 y en el
+  final. Idea, sin hacer: que la niebla tome el color del cielo en esa
+  dirección (la misma función que `sky.ts`) en vez de `fogColor` plano, solo
+  sobre el horizonte.
+- Si el autor quiere sonido de oler, faltan `public/audio/smell.ogg` y `.m4a`.
+
 ---
 
 ## Pendiente de decisión
@@ -1035,7 +1288,7 @@ Mismo método que D-057: producción (`next start` en la copia aislada, D-034),
 |---|---|---|
 | P-1 | ~~Paleta y tipografía definitivas~~ → cerradas en D-016 | — |
 | P-2 | ¿Precargar o no la itálica de Newsreader (180.4 KB actuales) | H9 |
-| P-3 | Sonido opcional de "oler" (¿o solo polen?) | H7 |
+| P-3 | ~~Sonido opcional de "oler"~~ → cerrado en D-071: polen siempre, sonido si existe el archivo | — |
 | P-4 | Post-proceso: ¿bloom en `high` de escritorio? | H9 |
 | P-5 | ¿Migrar a TypeScript 7? | H9 |
 | P-6 | ~~Girasoles: ¿miran al sol o a la cámara?~~ → cerrado en D-040 | — |

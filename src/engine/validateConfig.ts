@@ -34,13 +34,14 @@ export function validateConfig(config: JourneyConfig): void {
     if (config.audio.sources.length === 0) {
       problems.push(`${at(".audio.sources")} está vacío; usa \`audio: null\` para no tener música`);
     }
-    config.audio.sources.forEach((source, index) => {
-      if (!/\.(ogg|m4a|mp3)$/i.test(source)) {
-        problems.push(
-          `${at(`.audio.sources[${index}]`)} = "${source}" debe terminar en .ogg, .m4a o .mp3`,
-        );
-      }
-    });
+    const checkSources = (sources: readonly string[], key: string) =>
+      sources.forEach((source, index) => {
+        if (!/\.(ogg|m4a|mp3)$/i.test(source)) {
+          problems.push(`${at(`.audio.${key}[${index}]`)} = "${source}" debe terminar en .ogg, .m4a o .mp3`);
+        }
+      });
+    checkSources(config.audio.sources, "sources");
+    if (config.audio.smell) checkSources(config.audio.smell.sources, "smell.sources");
   }
 
   config.chapters.forEach((chapter, index) => {

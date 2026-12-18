@@ -64,6 +64,11 @@ export interface JourneyConfig {
     volume: number;
     fadeInSec: number;
     fadeOutSec: number;
+    /**
+     * Sonido opcional de "oler" el ramo (H7). Mismas reglas que `sources`: se
+     * usa la primera reproducible; si falta el archivo, el ramo huele en silencio.
+     */
+    smell?: { sources: string[]; volume: number };
   } | null;
   chapters: Chapter[];
   finale: { atmosphere: Atmosphere };
@@ -75,5 +80,10 @@ export interface JourneyConfig {
     pauseHintTouch: string;
     muteLabel: string;
     unmuteLabel: string;
+    /** `aria-label` del ramo (H7): qué es y cómo se toca. */
+    bouquetLabel: string;
+    /** Pista discreta del ramo; se apaga con la primera interacción. */
+    bouquetHintDesktop: string;
+    bouquetHintTouch: string;
   };
 }

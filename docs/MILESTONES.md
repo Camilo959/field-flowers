@@ -205,26 +205,70 @@ implementa el look. Requiere la aprobación del autor sobre el resultado.
   - high: 68 draw calls, 391.918 triángulos, 60 FPS;
   - low: 47 draw calls, ~101k triángulos, 60 FPS;
   - 3 ciclos sin fugas en cada tier (`geo/tex` y `gsap` estables).
-- Pendiente: visto bueno del autor sobre las hojas de `docs/captures/h6/`.
+- [x] Visto bueno del autor sobre las hojas de `docs/captures/h6/` (sesión 6)
 
 Modelo procedural, flotación, reacción al hover, animación de tomar la mano,
 acompañar durante el camino, recoger una flor por campo.
 
-## H7 — Entrega y ramo interactivo
+## H7 — Entrega y ramo interactivo ✅ (sesión 6, tag `hito-8`)
 
-Ramo con flores "héroe", la mano lo ofrece, atmósfera de resplandor tardío,
-hover/toque, mantener = oler (polen + sonido opcional), arrastre con límites,
-mensaje en el mundo.
+- [x] Ramo de 21 flores héroe (5 girasoles, 9 margaritas, 7 tulipanes, desde
+      `bouquetCount`), en una cúpula con los tipos mezclados, corona de 8 hojas
+      y tallos que se juntan en el puño. Son 3 `InstancedMesh` + corona (D-067)
+- [x] Entrega al centro y más cerca. Las 3 flores recogidas pasan del manojo a
+      su hueco y las otras 18 brotan del puño. Va con resplandor tardío (`lift`)
+      y soplo de polen (D-068)
+- [x] Pendientes de H6: la flor plantada destaca (más grande, `lift`, halo de
+      polen), el `tuck` va erguido y las ya guardadas no se tumban mientras el
+      guante se abre (D-068)
+- [x] Interacción:
+  - hover y toque mecen la flor bajo el puntero;
+  - mantener = oler (el guante acerca el ramo, con polen);
+  - arrastrar o usar las flechas = girar, con límites de ±40° / ±12°.
 
-## H8 — Audio y ambiente (repartido)
+  Es un `<button>` con `aria-label` en `ui/`, con teclado (D-071)
+- [x] Mensaje en el mundo: troika (Newsreader Italic 400 en woff, D-069). Aparece
+      por palabras, con halo y bruma de `textScrim`. Contraste medido: caja p5
+      4.63 y glifos p5 7.90 (D-070). `FinalMessage` queda `sr-only`
+- [x] 2 rondas de composición, 2 de interacción y 4 del mensaje (D-074). Hojas
+      en `docs/captures/h7/`
+- [x] Medido en producción (D-075):
+  - high: 69 draw calls, 392.718 triángulos, 60 FPS;
+  - low: 48 draw calls, 101.106 triángulos, 60 FPS;
+  - 3 ciclos con hover, oler y girar antes de reiniciar, sin fugas.
+- Pendiente: visto bueno del autor sobre las hojas de `docs/captures/h7/`.
+
+## H8 — Audio y ambiente (repartido) ✅ (sesiones 1 y 6, tag `hito-8`)
 
 Música con fade, botón de silencio y `visibilitychange` → **sesión 1**.
 Polen, sonidos opcionales y `prefers-reduced-motion` → **sesión 6**, con H7.
+
+- [x] Polen instanciado, una draw call, todo en el vertex shader (D-072):
+  - tres grupos: ambiente por capítulo, halo de la flor que toca y ramo;
+  - se intensifica al oler y al brotar;
+  - 400 partículas en high y 150 en medium/low.
+- [x] Sonido de oler opcional (P-3 cerrado, D-071): si falta el archivo, hay
+      silencio.
+- [x] `prefers-reduced-motion` en toda la experiencia (D-073).
 
 ## H9 — Móvil y rendimiento
 
 Encuadre vertical, gestos táctiles, tiers, auditoría de geometrías y carga,
 prueba con CPU/GPU limitadas.
+
+Pendientes que deja la sesión 6 (D-075, D-076):
+
+- **Vertical**:
+  - el ramo llena el ancho;
+  - «Volver a empezar» cae sobre el guante;
+  - la pista ocupa dos líneas.
+
+  El mensaje ya se adapta (≈ 20 px a 390 × 844, caja p5 5.16).
+- **Bruma del horizonte**: se lee como un muro rosado en el capítulo 2 y en el
+  final (opcional de H7, no hecho).
+- **Mínimos de FPS aislados** en el primer ciclo de high (15 y 33): precompilar
+  programas.
+- **Archivos de audio**: `smell.ogg`/`.m4a`, si el autor quiere sonido de oler.
 
 ## H10 — Pulido y despliegue
 

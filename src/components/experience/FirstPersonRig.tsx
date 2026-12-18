@@ -7,16 +7,17 @@ import type { JourneyPath } from "@/engine/pathCurve";
 import type { JourneyRuntime } from "@/hooks/useJourney";
 import type { JourneyConfig } from "@/types/journey";
 import { FRAME_ORDER, MAX_DELTA_SEC } from "./frameOrder";
-import { easeOutCubic, HANDOFF_EASE_SEC, handoffDistance } from "./handoffMotion";
+import { easeOutCubic, HANDOFF_EASE_SEC, handoffDistance, LOOK_AHEAD_M, LOOK_HEIGHT_FACTOR } from "./handoffMotion";
 
 /** Metros por paso: un bamboleo por paso. */
 const STRIDE_M = 0.75;
-/** Distancia a la que mira la cámara por delante en el camino. */
-const LOOK_AHEAD_M = 7;
-/** La mirada cae un poco por debajo del horizonte. */
-const LOOK_HEIGHT_FACTOR = 0.85;
 const LOOK_LAMBDA = 4;
 const LOOK_AROUND_LAMBDA = 3;
+/**
+ * En la entrega la cámara queda quieta (STORYBOARD §8): el puntero está tocando
+ * el ramo y el mensaje vive en el mundo; mirar alrededor lo sacaría del cuadro.
+ */
+const ENDING_LOOK_AROUND = 0.2;
 
 interface Props {
   runtimeRef: RefObject<JourneyRuntime>;
@@ -86,7 +87,8 @@ export function FirstPersonRig({ runtimeRef, path, config, reducedMotion }: Prop
     s.smoothLook.lerp(s.look, 1 - Math.exp(-LOOK_LAMBDA * dt));
     cam.lookAt(s.smoothLook);
 
-    const maxRad = MathUtils.degToRad(lookAroundDeg) * motion;
+    const ending = r.stage === "handoff" || r.stage === "bouquet";
+    const maxRad = MathUtils.degToRad(lookAroundDeg) * motion * (ending ? ENDING_LOOK_AROUND : 1);
     s.yaw = MathUtils.damp(s.yaw, -state.pointer.x * maxRad, LOOK_AROUND_LAMBDA, dt);
     s.pitch = MathUtils.damp(s.pitch, state.pointer.y * maxRad * 0.5, LOOK_AROUND_LAMBDA, dt);
     cam.rotateY(s.yaw);

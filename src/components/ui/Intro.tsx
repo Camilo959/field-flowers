@@ -38,7 +38,7 @@ export function Intro({ title, visible, onBegin, onCue }: Props) {
   return (
     <div
       inert={!visible}
-      className={`absolute inset-0 transition-opacity duration-[1200ms] ease-out ${
+      className={`absolute inset-0 transition-opacity duration-[1200ms] ease-out motion-reduce:duration-300 ${
         visible ? "opacity-100" : "pointer-events-none opacity-0"
       }`}
     >

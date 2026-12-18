@@ -12,7 +12,7 @@ const MIME_BY_EXTENSION: Record<string, string> = {
 const MUTE_FADE_SEC = 0.4;
 
 /** Primera fuente que el navegador dice poder reproducir (D-020). */
-function pickSource(sources: readonly string[]): string | null {
+export function pickSource(sources: readonly string[]): string | null {
   const probe = document.createElement("audio");
   for (const source of sources) {
     const extension = source.split(".").pop()?.toLowerCase() ?? "";

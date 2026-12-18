@@ -5,6 +5,7 @@ import gsap from "gsap";
 import { useRef, type RefObject } from "react";
 import type { JourneyRuntime } from "@/hooks/useJourney";
 import type { QualityTier } from "@/types/journey";
+import type { MessageBox } from "./bouquet/SkyMessage";
 
 const REFRESH_SEC = 0.5;
 
@@ -13,13 +14,15 @@ interface Props {
   panelRef: RefObject<HTMLPreElement | null>;
   tier: QualityTier;
   pathLength: number;
+  /** Caja del mensaje del cielo en pantalla (H7): para medir su contraste. */
+  messageBoxRef: RefObject<MessageBox | null>;
 }
 
 /**
  * `?debug`: escribe las métricas directamente en el panel 2D cada 0.5 s.
  * `textContent` y no estado de React: medir no debe provocar renders.
  */
-export function DebugProbe({ runtimeRef, panelRef, tier, pathLength }: Props) {
+export function DebugProbe({ runtimeRef, panelRef, tier, pathLength, messageBoxRef }: Props) {
   const acc = useRef({ frames: 0, elapsed: 0 });
 
   useFrame(({ gl }, delta) => {
@@ -46,6 +49,13 @@ export function DebugProbe({ runtimeRef, panelRef, tier, pathLength }: Props) {
       `stage      ${r.stage}${r.paused ? " (pausa)" : ""}`,
       `progress   ${(r.progress * 100).toFixed(1)} %  ·  ${(r.progress * pathLength).toFixed(1)} / ${pathLength.toFixed(1)} m`,
       `chapter    ${r.chapterIndex}  ·  timeScale ${r.timeScale.toFixed(2)}`,
+      ...(messageBoxRef.current
+        ? [
+            `message    ${[messageBoxRef.current.x, messageBoxRef.current.y, messageBoxRef.current.w, messageBoxRef.current.h]
+              .map((v) => v.toFixed(0))
+              .join(" ")}`,
+          ]
+        : []),
     ].join("\n");
   });
 

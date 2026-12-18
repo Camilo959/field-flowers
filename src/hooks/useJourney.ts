@@ -27,6 +27,25 @@ export interface JourneyRuntime {
   stridePhase: number;
   /** Hover y foco del botón de la intro, para que el guante reaccione (H6). */
   cue: IntroCue;
+  /** Lo que la UI del ramo le cuenta al 3D (H7). Lo escribe `ui/BouquetControls`. */
+  bouquet: BouquetCue;
+}
+
+export interface BouquetCue {
+  /** Puntero sobre el ramo (o primer toque). */
+  hover: boolean;
+  /** Foco de teclado en el botón del ramo. */
+  focus: boolean;
+  /** Puntero en NDC del canvas (−1..1, +Y arriba). */
+  x: number;
+  y: number;
+  /** Sube con cada toque o clic: la flor más cercana se mece. */
+  pokes: number;
+  /** Oler: mantener presionado (puntero o Enter/Espacio). */
+  smelling: boolean;
+  /** Giro pedido (rad, sin límite): el 3D lo satura con suavidad. */
+  turnYaw: number;
+  turnPitch: number;
 }
 
 export interface IntroCue {
@@ -46,6 +65,8 @@ export interface JourneyActions {
   restart(): void;
   /** Hover/foco del botón de la intro (lo lee el guante 3D). */
   cue(change: Partial<IntroCue>): void;
+  /** Entrada del ramo (lo lee el 3D). */
+  bouquetCue(change: Partial<BouquetCue>): void;
 }
 
 /** Etapas en las que el mundo avanza y la pausa tiene sentido. */
@@ -62,6 +83,7 @@ const createRuntime = (resetCount = 0): JourneyRuntime => ({
   distance: 0,
   stridePhase: 0,
   cue: { hover: false, focus: false, aimX: 0, aimY: 0 },
+  bouquet: { hover: false, focus: false, x: 0, y: 0, pokes: 0, smelling: false, turnYaw: 0, turnPitch: 0 },
 });
 
 export function useJourney(): {
@@ -111,6 +133,9 @@ export function useJourney(): {
       },
       cue: (change) => {
         Object.assign(runtime.current.cue, change);
+      },
+      bouquetCue: (change) => {
+        Object.assign(runtime.current.bouquet, change);
       },
       restart: () => {
         runtime.current = createRuntime(runtime.current.resetCount + 1);

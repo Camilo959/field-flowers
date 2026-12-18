@@ -102,7 +102,8 @@ export function HandSpecimen({ model, pose, lift, bunch, offering, animate, hero
       const group = flowerRefs.current[k];
       if (!group) return;
       group.visible = k < bunch;
-      group.matrix.multiplyMatrices(offering ? grip.matrixWorld : socket.matrixWorld, offering ? hold.offer : hold.bunch);
+      // El ramo completo de la entrega es de H7 (`Bouquet`); aquí, la flor agarrada.
+      group.matrix.multiplyMatrices(offering ? grip.matrixWorld : socket.matrixWorld, offering ? hold.held : hold.bunch);
       group.matrixWorldNeedsUpdate = true;
     });
   });

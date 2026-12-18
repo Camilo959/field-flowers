@@ -105,6 +105,8 @@ export const journey: JourneyConfig = {
     volume: 0.5,
     fadeInSec: 3,
     fadeOutSec: 2,
+    // H7: "oler" el ramo. Archivo opcional del autor; sin él, solo polen.
+    smell: { sources: ["/audio/smell.ogg", "/audio/smell.m4a"], volume: 0.6 },
   },
 
   chapters: [
@@ -154,5 +156,8 @@ export const journey: JourneyConfig = {
     pauseHintTouch: "Mantén presionado para pausar",
     muteLabel: "Silenciar",
     unmuteLabel: "Activar sonido",
+    bouquetLabel: "Ramo de flores. Mantén presionado para olerlo; arrastra o usa las flechas para girarlo.",
+    bouquetHintDesktop: "Mantén presionado para oler · arrastra para girar",
+    bouquetHintTouch: "Mantén presionado para oler · desliza para girar",
   },
 };

@@ -13,7 +13,10 @@ import { createWorldShading } from "@/engine/shading/worldShading";
 import { JOURNEY_LIGHT_DIRECTION, JOURNEY_SUN_DIRECTION } from "@/engine/sun";
 import { createTerrain } from "@/engine/terrain";
 import type { JourneyActions, JourneyRuntime } from "@/hooks/useJourney";
+import { debugHideMessageFill } from "@/engine/debugParams";
 import { AtmosphereDriver } from "./AtmosphereDriver";
+import { Bouquet } from "./bouquet/Bouquet";
+import { SkyMessage, type MessageBox } from "./bouquet/SkyMessage";
 import { DebugProbe } from "./DebugProbe";
 import { Field } from "./Field";
 import { FirstPersonRig } from "./FirstPersonRig";
@@ -24,6 +27,7 @@ import { handoffDistance } from "./handoffMotion";
 import { JourneyDirector } from "./JourneyDirector";
 import { Lighting } from "./Lighting";
 import { Path } from "./Path";
+import { Pollen } from "./Pollen";
 import { TONE_MAPPING } from "./renderSettings";
 import { Sky } from "./Sky";
 import { WindClock } from "./WindClock";
@@ -76,8 +80,10 @@ export default function FlowerJourney({ runtimeRef, actions, reducedMotion, debu
     return { path, clearing, exclude: [clearing], terrain };
   }, [reference.ground, reference.path]);
 
-  /** Costura con H7: la mano deja aquí sus anclajes y las flores recogidas. */
+  /** Costura mano ↔ ramo ↔ polen: anclajes, flores recogidas y cómo se toca el ramo. */
   const seamRef = useRef<HandSeam>(createHandSeam());
+  const messageBoxRef = useRef<MessageBox | null>(null);
+  const [hideMessageFill] = useState(() => debugHideMessageFill(window.location.search));
 
   return (
     <Canvas
@@ -133,9 +139,41 @@ export default function FlowerJourney({ runtimeRef, actions, reducedMotion, debu
         reducedMotion={reducedMotion}
         seamRef={seamRef}
       />
+      <Bouquet
+        runtimeRef={runtimeRef}
+        config={journey}
+        shading={shading}
+        wind={wind}
+        seamRef={seamRef}
+        reducedMotion={reducedMotion}
+      />
+      <Pollen
+        runtimeRef={runtimeRef}
+        config={journey}
+        path={world.path}
+        heightAt={world.terrain.heightAt}
+        wind={wind}
+        seamRef={seamRef}
+        counts={settings.pollen}
+        reducedMotion={reducedMotion}
+      />
+      <SkyMessage
+        runtimeRef={runtimeRef}
+        config={journey}
+        path={world.path}
+        reducedMotion={reducedMotion}
+        hideFill={hideMessageFill}
+        boxRef={debugPanelRef ? messageBoxRef : null}
+      />
 
       {debugPanelRef && (
-        <DebugProbe runtimeRef={runtimeRef} panelRef={debugPanelRef} tier={tier} pathLength={world.path.length} />
+        <DebugProbe
+          runtimeRef={runtimeRef}
+          panelRef={debugPanelRef}
+          tier={tier}
+          pathLength={world.path.length}
+          messageBoxRef={messageBoxRef}
+        />
       )}
     </Canvas>
   );

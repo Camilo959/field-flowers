@@ -12,12 +12,12 @@ import {
   FLIGHT_ARC_M,
   FLIGHT_ARC_REDUCED_M,
   OFFER_WINDOW,
-  PICKUP_SIDE_M,
   PICKUP_WINDOW,
   collectedAt,
   pickupPhase,
   holdMatrices,
   pickupSpots,
+  plantedMatrix,
   type PickupSpot,
 } from "@/engine/hand/choreography";
 import { GLOVE_DEFAULTS, buildGlove, createGloveMaterial, glovePalette } from "@/engine/hand/glove";
@@ -49,6 +49,15 @@ const { float: FLOAT, beckon: BECKON, open: OPEN, shake: SHAKE, grip: GRIP, catc
 const REDUCED_MOTION = 0.3;
 /** Y las coreografías por etapa duran esta fracción (transiciones más cortas). */
 const REDUCED_TEMPO = 0.6;
+/**
+ * Realce leve de la flor héroe (H7, pendiente de H6): `lift` del sombreado del
+ * mundo, como el guante pero más bajo. Destaca sin parecer de otro mundo.
+ */
+const HERO_LIFT = 0.12;
+/** Oler: el guante acerca el ramo hacia ti y lo sube un poco (m, cámara). */
+const SMELL_REACH: readonly [number, number, number] = [0, -0.035, 0.1];
+/** Giro de muñeca que acompaña al giro del ramo (fracción del giro). */
+const TURN_WRIST = 0.25;
 
 /** Pesos que mezclan las poses. GSAP los anima; `useFrame` los lee. */
 interface Channels {
@@ -119,10 +128,9 @@ interface HeldFlower {
   geometry: ReturnType<typeof buildFlower>;
   /** Plantada en el borde del camino (mundo). */
   planted: Matrix4;
-  /** Locales al anclaje: agarrada en el puño, en el manojo, ofrecida. */
+  /** Locales al anclaje: agarrada en el puño y en el manojo. */
   held: Matrix4;
   bunch: Matrix4;
-  offer: Matrix4;
 }
 
 const Z_AXIS = new Vector3(0, 0, 1);
@@ -147,34 +155,32 @@ interface Props {
  * - `hand`: se acerca, gira la palma, te toma la mano y aprieta.
  * - `walking`: abajo a la derecha, tirando suave al ritmo del paso del rig. En
  *   cada campo atrapa una flor héroe y la guarda en el borde del puño.
- * - `handoff`/`bouquet`: te suelta y ofrece el manojo, quieto (H7 sigue ahí).
+ * - `handoff`/`bouquet`: te suelta y ofrece el ramo al centro. Desde aquí las
+ *   flores las dibuja `Bouquet` (H7); el guante acerca el ramo al oler y
+ *   acompaña el giro con la muñeca.
  */
 export function JourneyHand({ runtimeRef, path, config, shading, wind, heightAt, castShadow, reducedMotion, seamRef }: Props) {
   const model = useMemo(() => buildGlove(GLOVE_DEFAULTS, glovePalette(), config.glove.fingerCount), [config.glove.fingerCount]);
   const gloveMaterial = useMemo(() => createGloveMaterial(shading).material, [shading]);
   const flowerMaterial = useMemo(
-    () => createWorldMaterial(shading, FLOWER_MATERIAL_PARAMS, { translucency: { value: FLOWER_TRANSLUCENCY } }),
+    () =>
+      createWorldMaterial(shading, FLOWER_MATERIAL_PARAMS, {
+        translucency: { value: FLOWER_TRANSLUCENCY },
+        lift: { value: HERO_LIFT },
+      }),
     [shading],
   );
-  const flowers = useMemo<HeldFlower[]>(() => {
-    const point = new Vector3();
-    const side = new Vector3();
-    const back = new Vector3();
-    return pickupSpots(config.chapters).map((spot, k) => {
-      const geometry = buildFlower(spot.flower, "hero");
-      geometry.computeBoundingBox();
-      const height = geometry.boundingBox?.max.y ?? 1;
-      path.pointAt(spot.progress, point);
-      path.sideAt(spot.progress, side);
-      point.addScaledVector(side, PICKUP_SIDE_M);
-      point.y = heightAt(point.x, point.z);
-      // La cara (+Z de la receta) mira a quien llega por el camino.
-      path.pointAt(spot.progress - 8 / path.length, back);
-      const yaw = Math.atan2(back.x - point.x, back.z - point.z);
-      const planted = new Matrix4().makeRotationY(yaw).setPosition(point);
-      return { spot, geometry, planted, ...holdMatrices(spot.flower, height, k) };
-    });
-  }, [config.chapters, path, heightAt]);
+  const flowers = useMemo<HeldFlower[]>(
+    () =>
+      pickupSpots(config.chapters).map((spot, k) => {
+        const geometry = buildFlower(spot.flower, "hero");
+        geometry.computeBoundingBox();
+        const height = geometry.boundingBox?.max.y ?? 1;
+        const planted = plantedMatrix(spot, path, heightAt);
+        return { spot, geometry, planted, ...holdMatrices(spot.flower, height, k) };
+      }),
+    [config.chapters, path, heightAt],
+  );
 
   const spots = useMemo(() => flowers.map((flower) => flower.spot), [flowers]);
   const disposables = useMemo(
@@ -203,6 +209,11 @@ export function JourneyHand({ runtimeRef, path, config, shading, wind, heightAt,
     b: new Matrix4(),
     m: new Matrix4(),
     sway: new Matrix4(),
+    upright: new Matrix4(),
+    roll: new Matrix4(),
+    p: new Vector3(),
+    q: new Quaternion(),
+    sc: new Vector3(),
   });
 
   const { contextSafe } = useGSAP(
@@ -268,6 +279,8 @@ export function JourneyHand({ runtimeRef, path, config, shading, wind, heightAt,
     };
 
     let offered = 0;
+    /** Cuánto se ha soltado el puño para atrapar la flor siguiente (0–1). */
+    let reaching = 0;
     switch (r.stage) {
       case "intro":
         introBase();
@@ -307,6 +320,7 @@ export function JourneyHand({ runtimeRef, path, config, shading, wind, heightAt,
         if (active !== null) {
           const p = c.pick;
           const away = p.release * (1 - p.regrip);
+          reaching = away;
           blendPose(pose, CATCH, away, pose);
           pose.offset[1] += bob * 0.5 * away;
           blendFingers(pose, HOLD, p.close * (1 - p.regrip), pose);
@@ -331,6 +345,15 @@ export function JourneyHand({ runtimeRef, path, config, shading, wind, heightAt,
         pose.twist[2] += roll * 0.4;
         offered = 1;
         break;
+    }
+
+    // Ramo (H7): al oler, el guante lo acerca; al girarlo, la muñeca acompaña.
+    if (r.stage === "handoff" || r.stage === "bouquet") {
+      const seam = seamRef.current;
+      const reach = seam.smell * (reducedMotion ? 0.5 : 1);
+      for (let i = 0; i < 3; i++) pose.offset[i] += SMELL_REACH[i] * reach;
+      pose.twist[0] -= 0.12 * reach;
+      pose.twist[1] += seam.turnYaw * TURN_WRIST;
     }
 
     // Colocación en el espacio de la cámara.
@@ -363,17 +386,32 @@ export function JourneyHand({ runtimeRef, path, config, shading, wind, heightAt,
           x.b.multiplyMatrices(grip.matrixWorld, flower.held);
           blendMatrices(x.a, x.b, c.pick.fly, out, arc * (1 - c.pick.close));
         } else if (phase === "moving") {
+          // Guardarla en el puño (H7, pendiente de H6). El guante sigue en la pose
+          // de atrapar, con la manga en horizontal: ir directo al manojo la
+          // tumbaba de lado. Primero va erguida al borde del puño y adopta la
+          // orientación del manojo a medida que el guante te vuelve a tomar.
           x.a.multiplyMatrices(grip.matrixWorld, flower.held);
           x.b.multiplyMatrices(bunch.matrixWorld, flower.bunch);
-          blendMatrices(x.a, x.b, c.pick.tuck, out);
-        } else if (r.stage === "walking") {
-          out.multiplyMatrices(bunch.matrixWorld, flower.bunch);
+          x.b.decompose(x.p, x.q, x.sc);
+          x.roll.makeRotationZ(-0.25);
+          x.upright.makeRotationFromQuaternion(camera.quaternion).multiply(x.roll).scale(x.sc).setPosition(x.p);
+          blendMatrices(x.upright, x.b, c.pick.regrip, x.m);
+          blendMatrices(x.a, x.m, c.pick.tuck, out);
+        } else if (reaching > 0 && r.stage === "walking") {
+          // Las ya guardadas, mientras el guante se abre para atrapar otra: el
+          // puño gira con la palma hacia la flor y las tumbaba. Se quedan erguidas.
+          x.b.multiplyMatrices(bunch.matrixWorld, flower.bunch);
+          x.b.decompose(x.p, x.q, x.sc);
+          x.roll.makeRotationZ(-0.25);
+          x.upright.makeRotationFromQuaternion(camera.quaternion).multiply(x.roll).scale(x.sc).setPosition(x.p);
+          blendMatrices(x.b, x.upright, reaching, out);
         } else {
-          x.a.multiplyMatrices(bunch.matrixWorld, flower.bunch);
-          x.b.multiplyMatrices(grip.matrixWorld, flower.offer);
-          blendMatrices(x.a, x.b, offered, out);
+          out.multiplyMatrices(bunch.matrixWorld, flower.bunch);
         }
         group.matrixWorldNeedsUpdate = true;
+        // En la entrega las flores pasan al ramo (`Bouquet`), que parte de este
+        // mismo manojo.
+        group.visible = r.stage !== "handoff" && r.stage !== "bouquet";
         // Plantada proyecta sombra; en la mano no (presupuesto y escala).
         mesh.castShadow = castShadow && phase === "planted";
       });

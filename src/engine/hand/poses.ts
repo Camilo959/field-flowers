@@ -140,8 +140,9 @@ export const GLOVE_POSES: Record<GlovePoseName, GlovePose> = {
     palm: [-0.36, 0.0, -0.93],
     offset: [0.2, -0.17, -0.8],
   }),
-  // Entrega: puño con el manojo vertical, pulgar arriba, dorso hacia ti y algo
-  // a la derecha. Centrada y algo baja: las flores quedan en el centro.
+  // Entrega: puño con el ramo vertical, pulgar arriba, dorso hacia ti. Al
+  // centro y cerca (H7): la cúpula del ramo queda en el centro de la imagen y
+  // el tercio de arriba, libre para el mensaje en el cielo.
   offer: pose({
     curl: [0.72, 0.74, 0.76, 0.78],
     spread: 0.7,
@@ -149,7 +150,7 @@ export const GLOVE_POSES: Record<GlovePoseName, GlovePose> = {
     thumbOpp: 0.6,
     fingers: [-0.72, 0.0, 0.7],
     palm: [-0.7, 0.0, -0.72],
-    offset: [0.07, -0.24, -0.8],
+    offset: [0.07, -0.205, -0.7],
   }),
 };
 
