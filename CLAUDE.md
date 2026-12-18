@@ -78,7 +78,8 @@ Escritorio: 60 FPS, <120 draw calls, <400k triángulos, sombras 2048, `pixelRati
 Móvil: ≥30 FPS, <80 draw calls, <150k triángulos, sombras 1024, `pixelRatio` ≤1.5,
 sin post-proceso, ≤150 partículas.
 Triángulos por flor: girasol ≤250, margarita ≤120, tulipán ≤120; flores héroe ≤1500;
-mano ≤3000. Multiplicador de cantidad: high 1.0 / medium 0.6 / low 0.35.
+mano ≤3000. Multiplicador de cantidad: high 1.0 / medium 0.5 / low 0.35
+(medium sin sombras de flores de campo, D-077).
 
 ## Flujo de trabajo
 
@@ -115,5 +116,7 @@ mano ≤3000. Multiplicador de cantidad: high 1.0 / medium 0.6 / low 0.35.
 | por qué se decidió X | `docs/DECISIONS.md` |
 
 Paleta y tipografía ya están **cerradas** (H0.1, derivadas de las referencias).
-El único `PROVISIONAL(art)` que queda en el código son los metadatos de
-`src/app/layout.tsx`, que son de H10.
+No queda ningún `PROVISIONAL(art)` en el código (los metadatos se cerraron en H10).
+
+Despliegue: repo privado de GitHub conectado a Vercel; cada push a `main`
+publica producción (H10, D-081).

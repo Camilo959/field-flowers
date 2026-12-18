@@ -17,7 +17,7 @@ Las sesiones de arte se trabajan con esfuerzo alto y se comparan con
 | 4 | H5 pasada de arte | **alto** | `hito-5` |
 | 5 | H6 mano guante | **alto** | `hito-6` |
 | 6 | H7 ramo + mensaje en el mundo (+ polen y reduced-motion de H8) | **alto** | `hito-8` |
-| 7 | H9 + H10 móvil, rendimiento, pulido y despliegue | normal | `hito-10` |
+| 7 | H9 + H10 móvil, rendimiento, pulido y despliegue ✅ | normal | `hito-10` |
 
 Aprobación visual (H3, H5): se comparan capturas con las referencias; el autor da
 el visto bueno final, sin bloquear la sesión siguiente.
@@ -236,7 +236,7 @@ acompañar durante el camino, recoger una flor por campo.
   - high: 69 draw calls, 392.718 triángulos, 60 FPS;
   - low: 48 draw calls, 101.106 triángulos, 60 FPS;
   - 3 ciclos con hover, oler y girar antes de reiniciar, sin fugas.
-- Pendiente: visto bueno del autor sobre las hojas de `docs/captures/h7/`.
+- [x] Visto bueno del autor sobre las hojas de `docs/captures/h7/` (sesión 7)
 
 ## H8 — Audio y ambiente (repartido) ✅ (sesiones 1 y 6, tag `hito-8`)
 
@@ -251,12 +251,33 @@ Polen, sonidos opcionales y `prefers-reduced-motion` → **sesión 6**, con H7.
       silencio.
 - [x] `prefers-reduced-motion` en toda la experiencia (D-073).
 
-## H9 — Móvil y rendimiento
+## H9 — Móvil y rendimiento ✅ (sesión 7, tag `hito-10`)
 
-Encuadre vertical, gestos táctiles, tiers, auditoría de geometrías y carga,
-prueba con CPU/GPU limitadas.
+- [x] Vertical (D-078): con `portraitFraming`, la mano y el ramo se alejan por
+      su línea de visión y el lateral se acerca al centro.
+  - El ramo deja aire a los lados y la mano de `walking` queda en cuadro.
+  - La pista y «Volver a empezar» van en una línea, bajo el guante, y
+    «Silenciar» va arriba en vertical.
+  - Hojas en 390 × 844 y 360 × 780: `docs/captures/h9/`.
+- [x] Gestos táctiles por CDP: mantener = pausa (el viento sigue); en el ramo,
+      un toque mece, mantener huele y deslizar gira.
+- [x] Mínimos del primer ciclo (D-077):
+  - eran sobre todo las capturas de CDP; el tirón real eran 100–117 ms al
+    llegar al final;
+  - `Precompile` lo elimina (0 frames de más de 50 ms en el A/B).
+- [x] `medium` medido y dentro del presupuesto móvil (D-077):
+  - sin sombras de flores de campo y multiplicador 0.5;
+  - 136.7k / 61 en escritorio; 131.6k / 55 en móvil con CPU × 4, p5 52.
+- [x] Auditoría de carga (D-080):
+  - 614 KB antes del clic; el audio (1.7 MB), solo tras el clic;
+  - la itálica ya no se precarga (P-2, 180.4 → 118.0 KB);
+  - geometrías estables en 3 ciclos por tier.
+- [x] Bruma del horizonte (D-079): la niebla se mezcla hacia el cielo bajo y el
+      muro rosado desaparece. Antes y después en `docs/captures/h9/h9-bruma`.
+- [x] `dpr` en caliente con `PerformanceMonitor` (pendiente desde D-043).
+- Fuera: `smell.ogg`/`.m4a` (opcional del autor).
 
-Pendientes que deja la sesión 6 (D-075, D-076):
+Pendientes que dejó la sesión 6 (D-075, D-076), ya resueltos:
 
 - **Vertical**:
   - el ramo llena el ancho;
@@ -270,7 +291,15 @@ Pendientes que deja la sesión 6 (D-075, D-076):
   programas.
 - **Archivos de audio**: `smell.ogg`/`.m4a`, si el autor quiere sonido de oler.
 
-## H10 — Pulido y despliegue
+## H10 — Pulido y despliegue ✅ (sesión 7, tag `hito-10`)
 
-Metadatos, favicon, pantalla de carga con `Suspense`, error boundary, README
-final, GitHub + Vercel, `noindex`.
+- [x] Metadatos: «Para Yuli», descripción, `theme-color` del cielo de la
+      intro. Iconos procedurales con `next/og` desde la config. `noindex` en
+      meta, `robots.txt` y `X-Robots-Tag` (D-081)
+- [x] Pantalla de carga: `LoadingSky`, el cielo de la intro con el sol que
+      respira, hasta que el mundo precompila. La mano no responde antes (D-080)
+- [x] Error boundary y detección de WebGL: el mensaje final en 2D sobre el
+      cielo de la intro, probado sin WebGL (D-080)
+- [x] README final: qué es, cómo correrlo, cómo cambiar texto y colores, cómo
+      desplegar
+- [x] GitHub (privado) + Vercel: cada push a `main` despliega (D-081)

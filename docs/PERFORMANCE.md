@@ -7,8 +7,8 @@ Regla: si `?debug` reporta números fuera de esta tabla, el hito no está hecho.
 | FPS objetivo | 60 | ≥ 30 estables |
 | Draw calls | < 120 | < 80 |
 | Triángulos en pantalla | < 400k | < 150k |
-| Multiplicador de flores por tier | high 1.0 | medium 0.6 / low 0.35 |
-| Sombras | 2048 px | 1024 px o apagadas (`low`) |
+| Multiplicador de flores por tier | high 1.0 | medium 0.5 / low 0.35 (D-077) |
+| Sombras | 2048 px | `medium` 1024 px, solo guante y flor plantada; `low` apagadas |
 | `pixelRatio` máx. | 2 | 1.5 |
 | Post-processing | bloom suave opcional | ninguno |
 | Luces | 1 direccional + 1 ambiental/hemisférica | igual |
@@ -34,9 +34,13 @@ camino) y no uno global: sin chunking no hay culling y se dibuja todo.
 
 ## Selección de tier
 
-- `PerformanceMonitor` de Drei (degrada y recupera).
-- `pointer: coarse` fuerza el punto de partida a `medium` o `low`.
-- El tier puede **bajar en caliente** durante el recorrido, no solo al inicio.
+- `detectTier`: puntero fino y ≥ 4 núcleos → `high`; táctil con ≥ 6 núcleos
+  → `medium`; el resto → `low`.
+- En caliente solo baja el `pixelRatio` (`PerformanceMonitor` de drei, de 0.25
+  en 0.25 hasta 1). El tier no cambia durante el recorrido: reconstruir campos
+  y materiales costaría más tirones de los que ahorra (D-077).
+- Todos los programas se precompilan al cargar, detrás de la pantalla de carga
+  (`Precompile`, D-077).
 
 ## Qué se mide con `?debug`
 
@@ -78,3 +82,27 @@ bruma. Las flores del ramo no proyectan sombra.
 | low | 29 | 47.4k |
 
 El pico de high sigue en el capítulo 1 (392.7k).
+
+## Medición final (H9, D-077)
+
+Producción, Chrome headless con GPU real (Intel UHD por ANGLE D3D11), sin
+capturas de CDP durante la medición. Escritorio a 1600 × 1000 y `dpr` 1. Móvil
+a 390 × 844 táctil, con la CPU limitada × 4.
+
+| Tier | Vista | Draw calls máx. | Triángulos máx. | FPS caminando (mediana / p5) | `geo / tex` en 3 ciclos |
+|---|---|---|---|---|---|
+| high | escritorio | 69 | 392.7k | 60 / 59–60 (1 ciclo con reposo) | 31/3 → 32/4, estable |
+| medium | escritorio | 61 | 136.7k | 60 / 60 (1 ciclo) | 31/3 → 32/4, estable |
+| medium | móvil, CPU × 4 | 55 | 131.6k | 60 / 52 | — |
+| low | escritorio | 48 | 101.1k | 60 / 60 (3 ciclos) | 31/1 → 32/2, estable |
+| low | móvil, CPU × 4 | 42 | 97.5k | 60 / 57 | — |
+
+- El pico sigue en el capítulo 1. En el final: high 43 / 90.5k, medium 52.3k y
+  low 47.4k.
+- **Primer ciclo**: con `Precompile` no queda ningún frame de más de 50 ms al
+  llegar al final; antes eran 100–117 ms + 67 ms.
+- **Esta máquina se estrangula** tras ~3 min de carga sostenida (2–4 FPS
+  durante ~25 s, también con el build de `hito-8`). Por eso el FPS de high y
+  medium se da en corridas de un ciclo con reposo (D-077).
+- En `medium` las flores de campo no proyectan sombra. La proyectan el guante
+  y la flor plantada.

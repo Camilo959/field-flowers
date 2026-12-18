@@ -1280,6 +1280,181 @@ ahora hover, oler 2.2 s y arrastrar antes de «Volver a empezar».
   sobre el horizonte.
 - Si el autor quiere sonido de oler, faltan `public/audio/smell.ogg` y `.m4a`.
 
+## 2026-12-17 · Sesión 7 (H9 + H10)
+
+### D-077 · Rendimiento: precompilación, tier `medium` y `dpr` en caliente
+
+**Método.** Producción en la copia aislada (D-034) y `drive.mjs` con dos
+añadidos:
+
+- `--noshots`: sin capturas de CDP, más un registro en la página de cada frame
+  de más de 34 ms, con su etapa y su progreso;
+- `--mobile --cpu=4`: viewport táctil y `Emulation.setCPUThrottlingRate`.
+
+**Dos hallazgos sobre la medición** (corrigen D-066 y D-075):
+
+1. **Los mínimos de 15–33 FPS eran sobre todo las capturas.** El mismo build
+   de `hito-8`, con capturas, da mínimos de 24/30/34 por ciclo y p5 46. Sin
+   capturas da 56/54/50 y p5 60. `Page.captureScreenshot` congela el
+   compositor unos 100–300 ms.
+2. **Pasados unos 3 min de carga sostenida, esta máquina se estrangula.** El
+   build de `hito-8`, sin cambios, cae a 2–4 FPS durante unos 25 s en el
+   ciclo 3. Lo hace también sin capturas y con `geo/tex` estable. A/B
+   alternado (base, nuevo, base…, con 60 s de reposo): las caídas aparecen
+   en los dos builds, en cualquier ciclo, y desaparecen con reposo. Es la
+   temperatura de la GPU integrada, no el código. Por eso el FPS se lee en
+   corridas de un ciclo con reposo, y los 3 ciclos sirven para la memoria.
+
+**Precompilación** (`experience/Precompile.tsx`). El tirón real del primer
+ciclo era 100–117 ms + 67 ms al pasar de `walking` a `handoff`, más 50 ms al
+plantarse la flor. Era la compilación de programas que pasan el recorrido
+ocultos: ramo, corona, polen del final, bruma, texto troika y la sombra de la
+flor plantada. `gl.compile`/`compileAsync` usan `traverseVisible` y no los
+ven.
+
+- Ya montado todo y con el atlas de troika listo (o tras 3 s), un `useFrame`
+  hace una sola vez: todo visible, sin frustum culling, `castShadow` en lo
+  marcado con `userData.precompileShadow`, y `gl.render` dentro de una
+  tijera de 1 × 1 px. Compila los programas, incluido el pase de sombras, y
+  sube los buffers sin que se vea. Después restaura.
+- A/B en corridas limpias de un ciclo en high: el base tiene 100–117 ms + 67 ms
+  en el final en las 2 de 2. El nuevo, 0 frames de más de 50 ms en 2 de 2.
+  La carga inicial pasa de ~1.0–1.4 s a ~1.3 s, detrás de `LoadingSky` (D-080).
+- Al terminar, avisa (`onReady`): la intro habilita la mano.
+
+**`medium`** (sin medir desde H4). Antes: 246k triángulos / 68 draw calls en
+escritorio, y 239k con 390 × 844 y CPU × 4. Presupuesto móvil: 150k / 80.
+
+| Variante (escritorio, 1600 × 1000) | Triángulos máx. | Draw calls máx. |
+|---|---|---|
+| 0.6, con sombras de flores (H4–H8) | 246.1k | 68 |
+| 0.6, sin sombras de flores | 158.8k | 61 |
+| **0.5, sin sombras de flores** | **136.7k** | **61** |
+
+- **Decisión**: se quitan primero las sombras de las flores de campo (el pase
+  de sombras era el 35 % de los triángulos, como estimaba D-044). Con eso no
+  bastaba, así que el multiplicador baja de 0.6 a 0.5.
+- El guante y la flor plantada siguen proyectando sombra, así que la mano no
+  flota.
+- `TierSettings.flowerShadows` (high sí; medium y low no). CLAUDE.md y
+  PERFORMANCE.md quedan actualizados.
+
+**Bajada en caliente.** `PerformanceMonitor` de drei solo baja el techo del
+`pixelRatio`, de 0.25 en 0.25 hasta 1. Es un `useState` que cambia en esas
+bajadas, nunca por frame. El tier no cambia en caliente: reconstruir campos y
+materiales costaría más tirones de los que ahorra. Con CPU × 4 en vertical baja
+a 1.0 solo. Es una desviación de PERFORMANCE.md («el tier puede bajar en
+caliente»), que queda corregido.
+
+### D-078 · Encuadre vertical
+
+Las poses del guante se afinaron en 16:10 con el fov vertical fijo. A 390 × 844
+el ancho visible cae al 29 %: el ramo desbordaba y la mano de `walking` quedaba
+casi fuera.
+
+- `portraitFraming(aspect)` en `engine/hand/poses.ts`, aplicado en un solo
+  sitio, la colocación en el espacio de la cámara:
+  - `depth = (1/aspect)^0.45`, con tope 1.6 (× 1.42 a 390 × 844). Multiplica
+    todo el offset: la mano se aleja por su línea de visión, así que queda a la
+    misma altura en pantalla y se ve más pequeña;
+  - `x = aspect / 0.9`: el lateral se acerca al centro.
+  - En apaisado no cambia nada.
+- El ramo cuelga del `gripSocket` y el polen del ramo usa `bouquetCenter`, así
+  que siguen a la mano sin más cambios.
+- UI: la pista del ramo y «Volver a empezar» van en una línea
+  (`whitespace-nowrap`; pista a `clamp(0.6rem, 2.7vw, 0.8rem)`, tracking
+  0.08em en vertical). «Silenciar» sube arriba a la derecha en vertical,
+  porque la pista de una línea ocupa todo el ancho de abajo. El botón de la
+  mano de la intro pasa a `min(22svh, 44vw)`.
+- Al oler, el ramo se acerca y vuelve a ocupar más ancho. Es un gesto
+  momentáneo y se deja así.
+- Gestos táctiles por CDP (`Input.dispatchTouchEvent`):
+  - mantener en `walking` pausa (`timeScale` → 0.01, el viento sigue);
+  - en el ramo, un toque mece, mantener huele y deslizar gira.
+- Hojas: `docs/captures/h9/h9-vertical`, `h9-etapas-390` y `h9-gestos`.
+
+### D-079 · Bruma del horizonte: la niebla hacia el cielo bajo
+
+Decisión del autor (opcional de H7). El muro era un salto de luminancia.
+Medido a 1600 × 1000, x = 200:
+
+| | Cielo sobre las colinas | Colinas con niebla total |
+|---|---|---|
+| final | (194, 137, 105) | (215, 176, 162) |
+| cap. 2 | (215, 176, 139) | (244, 208, 164) |
+
+El token `fog` es más claro que el cielo justo encima del horizonte, y en el
+final además es rosado frente a un horizonte naranja.
+
+- `deriveHorizonFog` (`engine/shading/sky.ts`): mezcla la niebla efectiva al
+  80 % (`fogToHorizon`) hacia el color del cielo en lo alto de la banda de
+  bruma (`skyHorizon → skyTop` con la misma curva del shader).
+- Se usa a la vez en `scene.fog`, el fondo y el `uFog` del cielo, así que el
+  invariante de D-046 se mantiene: sin línea en el horizonte.
+- La banda `haze` baja de 0.09 a 0.06.
+- No hay hex nuevos ni cambios en `content/`.
+- Primero se probó mezclar hacia `skyHorizon` (0.45): las colinas quedaban más
+  naranjas pero igual de claras. Con 0.6 hacia el cielo bajo mejoró, y con 0.8
+  el capítulo 2 deja de leerse como pared.
+- Después: final (215, 152, 120) y cap. 2 (232, 186, 140). Las colinas
+  quedan algo más claras que el cielo, por el resplandor del sol (lejanía), y
+  ya no rosadas.
+- Hoja: `docs/captures/h9/h9-bruma` (cap. 2, final y cap. 1 de control).
+
+### D-080 · Carga: auditoría, pantalla de carga y fallback
+
+**Red** (producción, caché desactivada, hasta 5 s después del clic):
+
+| | Antes del clic | Tras el clic |
+|---|---|---|
+| Documento + CSS | 9.7 KB | — |
+| Fuentes | 118.0 KB (2 woff2) | — |
+| JS | 485.6 KB | — |
+| Audio | — | 1693.8 KB (`ambient.ogg`) |
+| **Total** | **614 KB** (presupuesto < 5 MB) | |
+
+- **P-2 cerrado.** La itálica de Newsreader ya no la usaba nada del 2D: el
+  mensaje es 3D con su propio woff (D-069). Sale de `next/font`, y la carga
+  inicial de fuentes baja de 180.4 a 118.0 KB.
+  - El fallback sin WebGL usa ese mismo woff con un `@font-face`
+    (`font-message`), que solo se descarga si se usa.
+- **Audio**: `ambient.ogg` se pide solo tras el clic (`new Audio` en
+  `start()`). `smell.*` no existe: el primer «oler» hace una petición que da
+  404. `useCueSound` la tolera en silencio y no reintenta.
+- **Geometrías**: se crean una vez (`useMemo` con dependencias estables). Tras
+  3 ciclos por tier, `geo/tex` sube una vez en el primer final y se queda
+  ahí (31/3 → 32/4 en high y medium, 31/1 → 32/2 en low), y `gsap` vale 4.
+- **`LoadingSky`** (`ui/`): el cielo de la intro en CSS, con el sol que
+  respira (`motion-safe`), hasta `onReady`. El título ya está encima y la mano
+  queda `inert` hasta entonces. Se usa este velo y no el `loading` de
+  `next/dynamic`: el Suspense de `dynamic` termina al llegar el chunk, antes de
+  compilar. Sin spinner.
+- **Error boundary** (`WorldErrorBoundary`, una clase: React no tiene otra
+  forma) + `useWebGL`, que crea un contexto de prueba y lo libera. Si falla,
+  se ve el cielo de la intro con el mensaje final en 2D: el regalo llega
+  igual. Probado con `--disable-3d-apis` en escritorio y a 390 px. Hoja:
+  `docs/captures/h9/h10-carga-fallback`. El camino del boundary (el 3D lanza
+  después de montar) no se forzó en la prueba.
+- **Aviso conocido**: `THREE.Clock: This module has been deprecated` sale del
+  propio `@react-three/fiber@9.8.1`. No se corrige sin subir de versión.
+
+### D-081 · Metadatos y despliegue
+
+- **Metadatos**: título «Para Yuli» (el autor lo confirma), descripción breve
+  y `theme-color` = `skyTop` del capítulo 1, el cielo de la intro.
+- **Iconos**: `icon.tsx` y `apple-icon.tsx` con `next/og`, sin dependencias.
+  Son el sol sobre el degradado de la intro, con colores de la config y
+  generados en el build.
+- **`noindex` en tres capas**: meta `robots` + `googleBot` (`noindex,
+  nofollow, nocache`), `robots.ts` (`Disallow: /`) y cabecera `X-Robots-Tag`
+  en `next.config.ts` para todo, assets incluidos.
+- **Despliegue**: repo **privado** de GitHub y Vercel conectado a él. Cada
+  push a `main` publica producción, y otras ramas dan vistas previas. La rama
+  local pasa de `master` a `main`. Sin variables de entorno.
+- **Antes de subir**: `git ls-files` + `git grep` de secretos, sin
+  resultados. `.claude/settings.local.json` queda en `.gitignore`, igual que
+  `.env*` y `.vercel`. La copia aislada vive fuera del repo.
+
 ---
 
 ## Pendiente de decisión
@@ -1287,8 +1462,8 @@ ahora hover, oler 2.2 s y arrastrar antes de «Volver a empezar».
 | # | Tema | Se decide en |
 |---|---|---|
 | P-1 | ~~Paleta y tipografía definitivas~~ → cerradas en D-016 | — |
-| P-2 | ¿Precargar o no la itálica de Newsreader (180.4 KB actuales) | H9 |
+| P-2 | ~~¿Precargar la itálica de Newsreader?~~ → cerrado en D-080: ya no se carga (fuentes 180.4 → 118.0 KB) | — |
 | P-3 | ~~Sonido opcional de "oler"~~ → cerrado en D-071: polen siempre, sonido si existe el archivo | — |
-| P-4 | Post-proceso: ¿bloom en `high` de escritorio? | H9 |
-| P-5 | ¿Migrar a TypeScript 7? | H9 |
+| P-4 | ~~¿Bloom en `high` de escritorio?~~ → no: high está al 98 % del tope de triángulos y el resplandor ya sale de la bruma y del `lift` (H9) | — |
+| P-5 | ~~¿Migrar a TypeScript 7?~~ → no: `eslint-config-next@16.3.6` sigue sin validarlo (H9) | — |
 | P-6 | ~~Girasoles: ¿miran al sol o a la cámara?~~ → cerrado en D-040 | — |
