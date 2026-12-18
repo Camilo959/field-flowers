@@ -7,17 +7,22 @@ import { useAmbientAudio } from "@/hooks/useAmbientAudio";
 import { useCueSound } from "@/hooks/useCueSound";
 import { MOVING_STAGES, useJourney } from "@/hooks/useJourney";
 import { useDebugFlag, useMediaQuery } from "@/hooks/useMediaQuery";
+import { useWebGL } from "@/hooks/useWebGL";
 import { BouquetControls } from "./ui/BouquetControls";
 import { DebugPanel } from "./ui/DebugPanel";
 import { FinalMessage } from "./ui/FinalMessage";
 import { Intro } from "./ui/Intro";
+import { LoadingSky } from "./ui/LoadingSky";
 import { MuteButton } from "./ui/MuteButton";
 import { PauseHint } from "./ui/PauseHint";
 import { RestartButton } from "./ui/RestartButton";
 import { TransitionVeil } from "./ui/TransitionVeil";
 import { Vignette } from "./ui/Vignette";
+import { WorldErrorBoundary, WorldFallback } from "./ui/WorldFallback";
 
-const FlowerJourney = dynamic(() => import("./experience/FlowerJourney"), { ssr: false });
+// `next/dynamic` monta el chunk tras su propio Suspense; su fallback no cubriría
+// la precompilación, así que la carga la cubre `LoadingSky` hasta `onReady` (H10).
+const FlowerJourney = dynamic(() => import("./experience/FlowerJourney"), { ssr: false, loading: () => null });
 
 const VEIL_MS = 900;
 /** Con `prefers-reduced-motion`, el velo del reinicio es corto. */
@@ -32,6 +37,9 @@ const COLOR_VARS = {
   "--c-scrim": artFlowers.textScrim,
   "--c-shade": journey.finale.atmosphere.shadowTint,
   "--c-veil": journey.finale.atmosphere.skyTop,
+  "--c-sky-top": journey.chapters[0].atmosphere.skyTop,
+  "--c-sky-horizon": journey.chapters[0].atmosphere.skyHorizon,
+  "--c-sun": journey.chapters[0].atmosphere.sun,
 } as CSSProperties;
 
 /**
@@ -46,6 +54,10 @@ export function JourneyApp() {
   const smellSound = useCueSound(journey.audio?.smell ?? null, audio.muted);
   const veilMs = reducedMotion ? VEIL_REDUCED_MS : VEIL_MS;
   const debug = useDebugFlag();
+  const webgl = useWebGL();
+  /** El mundo 3D montó y precompiló (una vez): la intro deja de esperar. */
+  const [worldReady, setWorldReady] = useState(false);
+  const handleWorldReady = useCallback(() => setWorldReady(true), []);
   const debugPanelRef = useRef<HTMLPreElement>(null);
   const [veiled, setVeiled] = useState(false);
   const veilTimer = useRef<number | null>(null);
@@ -113,13 +125,25 @@ export function JourneyApp() {
     actions.setPaused(false);
   };
 
+  const shell: CSSProperties = {
+    ...COLOR_VARS,
+    position: "relative",
+    height: "100svh",
+    overflow: "hidden",
+  };
+
+  if (!webgl) {
+    return (
+      <main style={shell}>
+        <WorldFallback message={journey.copy.finalMessage} />
+      </main>
+    );
+  }
+
   return (
     <main
       style={{
-        ...COLOR_VARS,
-        position: "relative",
-        height: "100svh",
-        overflow: "hidden",
+        ...shell,
         userSelect: "none",
         touchAction: "none",
         WebkitTouchCallout: "none",
@@ -129,15 +153,25 @@ export function JourneyApp() {
       onPointerCancel={onPointerEnd}
       onContextMenu={(event) => event.preventDefault()}
     >
-      <FlowerJourney
-        runtimeRef={runtime}
-        actions={actions}
-        reducedMotion={reducedMotion}
-        debugPanelRef={debug ? debugPanelRef : null}
-      />
-      <Vignette />
+      <WorldErrorBoundary message={journey.copy.finalMessage}>
+        <FlowerJourney
+          runtimeRef={runtime}
+          actions={actions}
+          reducedMotion={reducedMotion}
+          debugPanelRef={debug ? debugPanelRef : null}
+          onReady={handleWorldReady}
+        />
+        <Vignette />
+        <LoadingSky ready={worldReady} />
+      </WorldErrorBoundary>
 
-      <Intro title={journey.copy.introTitle} visible={stage === "intro"} onBegin={handleBegin} onCue={actions.cue} />
+      <Intro
+        title={journey.copy.introTitle}
+        visible={stage === "intro"}
+        ready={worldReady}
+        onBegin={handleBegin}
+        onCue={actions.cue}
+      />
       <PauseHint
         label={coarsePointer ? journey.copy.pauseHintTouch : journey.copy.pauseHintDesktop}
         visible={paused || stage === "hand"}

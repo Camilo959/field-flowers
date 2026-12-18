@@ -3,6 +3,16 @@
 @theme {
   --font-display: var(--ff-display), Georgia, "Times New Roman", serif;
   --font-body: var(--ff-text), Georgia, "Times New Roman", serif;
+  --font-message: "Newsreader Message", Georgia, "Times New Roman", serif;
+}
+
+/* La misma itálica que el mensaje 3D (D-069). Solo se descarga si se usa: el fallback sin WebGL. */
+@font-face {
+  font-family: "Newsreader Message";
+  src: url("/fonts/newsreader-italic-400.woff") format("woff");
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
 }
 
 html,
@@ -25,5 +35,13 @@ main {
 @keyframes ff-hint-in {
   from {
     opacity: 0;
+  }
+}
+
+/* Sol de la pantalla de carga (H10): respira mientras llega el mundo 3D. */
+@keyframes ff-breathe {
+  50% {
+    opacity: 0.7;
+    transform: translate(-50%, -50%) scale(0.92);
   }
 }

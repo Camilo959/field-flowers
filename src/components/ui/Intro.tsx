@@ -12,6 +12,8 @@ export interface IntroCueChange {
 interface Props {
   title: string;
   visible: boolean;
+  /** Hasta que el mundo 3D está listo, el título se ve pero la mano no se puede tocar. */
+  ready: boolean;
   onBegin: () => void;
   /** Hover, foco y apuntado: el guante se inclina y saluda. */
   onCue: (change: IntroCueChange) => void;
@@ -34,7 +36,7 @@ function aim(event: PointerEvent<HTMLButtonElement>): IntroCueChange {
  * Con el cielo en degradado (H5), detrás del título ya no está el cenit oscuro
  * sino el tramo medio: lleva el mismo scrim difuminado que el mensaje final.
  */
-export function Intro({ title, visible, onBegin, onCue }: Props) {
+export function Intro({ title, visible, ready, onBegin, onCue }: Props) {
   return (
     <div
       inert={!visible}
@@ -54,6 +56,7 @@ export function Intro({ title, visible, onBegin, onCue }: Props) {
       <button
         type="button"
         aria-label={title}
+        inert={!ready}
         onClick={onBegin}
         onPointerEnter={(event) => onCue({ hover: true, ...aim(event) })}
         onPointerMove={(event) => onCue(aim(event))}
@@ -63,7 +66,7 @@ export function Intro({ title, visible, onBegin, onCue }: Props) {
         onFocus={() => onCue({ focus: true })}
         onBlur={() => onCue({ focus: false })}
         // Sin anillo en hover: ahora responde el guante. El de foco se queda (teclado).
-        className="absolute left-1/2 top-[59%] size-[22svh] -translate-x-1/2 -translate-y-1/2 cursor-pointer rounded-full outline-none transition-shadow duration-500 focus-visible:shadow-[0_0_0_1px_var(--c-ink)]"
+        className="absolute left-1/2 top-[59%] size-[min(22svh,44vw)] -translate-x-1/2 -translate-y-1/2 cursor-pointer rounded-full outline-none transition-shadow duration-500 focus-visible:shadow-[0_0_0_1px_var(--c-ink)]"
       />
     </div>
   );
