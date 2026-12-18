@@ -25,17 +25,41 @@ export interface SkyLook {
   /** Corona: halo estrecho y brillante pegado al disco (radio angular, grados). */
   coronaDeg: number;
   coronaStrength: number;
+  /**
+   * Cuánto se acerca la niebla al color del cielo en lo alto de la banda de
+   * bruma (0 = el token `fog` tal cual). El `fog` de los tokens es más claro (y
+   * en el final, más rosado) que el cielo justo encima del horizonte, así que las
+   * colinas lejanas, con niebla total, se leían como un muro (H9, D-079). Se
+   * aplica al cielo y a la niebla de la escena por igual (`deriveHorizonFog`):
+   * en el horizonte siguen coincidiendo y no aparece una línea.
+   */
+  fogToHorizon: number;
 }
 
 export const SKY_LOOK: SkyLook = {
   curve: 0.45,
-  haze: 0.09,
+  haze: 0.06,
   discDeg: 1.5,
   discSoftDeg: 0.35,
   discWhite: 0.45,
   coronaDeg: 6,
   coronaStrength: 0.55,
+  fogToHorizon: 0.8,
 };
+
+const SKY_LOW = new Color();
+
+/**
+ * La niebla efectiva: `fog` mezclado hacia el degradado del cielo a la altura de
+ * la banda de bruma (`skyHorizon → skyTop` en `haze`, la misma curva del shader).
+ * Sin hex nuevos: todo sale de la atmósfera viva.
+ */
+export function deriveHorizonFog(live: LiveAtmosphere, target: Color, look: SkyLook = SKY_LOOK): Color {
+  SKY_LOW.copy(live.skyHorizon).lerp(live.skyTop, Math.pow(look.haze, look.curve));
+  return target.copy(live.fog).lerp(SKY_LOW, look.fogToHorizon);
+}
+
+const FOG_SCRATCH = new Color();
 
 interface SkyUniforms {
   uTop: IUniform<Color>;
@@ -132,7 +156,7 @@ export function updateSkyMaterial(material: ShaderMaterial, live: LiveAtmosphere
   const u = material.uniforms as SkyUniforms;
   live.skyTop.getRGB(u.uTop.value, SRGBColorSpace);
   live.skyHorizon.getRGB(u.uHorizon.value, SRGBColorSpace);
-  live.fog.getRGB(u.uFog.value, SRGBColorSpace);
+  deriveHorizonFog(live, FOG_SCRATCH, look).getRGB(u.uFog.value, SRGBColorSpace);
   // Los uniforms guardan componentes crudas: aquí, sRGB. El disco es el sol hacia
   // el blanco: un núcleo que quema, como en las refs. 4 y 5.
   const disc = live.sun.getRGB(u.uDisc.value, SRGBColorSpace);

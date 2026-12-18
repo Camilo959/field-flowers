@@ -226,3 +226,34 @@ export function poseQuaternion(pose: GlovePose, out: Quaternion): Quaternion {
 export function isGlovePoseName(value: unknown): value is GlovePoseName {
   return typeof value === "string" && value in GLOVE_POSES;
 }
+
+/**
+ * Encuadre en vertical (H9, D-078). Las poses se afinaron en apaisado (16:10):
+ * con el fov vertical fijo, en un móvil vertical el ancho visible cae a menos
+ * de un tercio y el ramo llenaba la pantalla. Por debajo de `aspect` 1:
+ * - `depth` (≥ 1) multiplica todo el offset: la mano se aleja por su propia
+ *   línea de visión, así que queda a la misma altura en pantalla y se ve más
+ *   pequeña;
+ * - `x` (≤ 1) acerca al centro el desplazamiento lateral, para que la mano de
+ *   `walking` (abajo a la derecha) no se salga del cuadro.
+ * En apaisado devuelve `{ depth: 1, x: 1 }`: nada cambia.
+ */
+export const PORTRAIT_FRAMING = {
+  /** Exponente sobre 1/aspect: a 390 × 844 (0.46) da × 1.42. */
+  depthPower: 0.45,
+  maxDepth: 1.6,
+  /** El lateral sigue al aspecto a partir de aquí hacia abajo. */
+  xAspect: 0.9,
+} as const;
+
+export interface Framing {
+  depth: number;
+  x: number;
+}
+
+export function portraitFraming(aspect: number, out: Framing = { depth: 1, x: 1 }): Framing {
+  const a = Math.max(0.2, aspect);
+  out.depth = a >= 1 ? 1 : Math.min(PORTRAIT_FRAMING.maxDepth, Math.pow(1 / a, PORTRAIT_FRAMING.depthPower));
+  out.x = Math.min(1, a / PORTRAIT_FRAMING.xAspect);
+  return out;
+}

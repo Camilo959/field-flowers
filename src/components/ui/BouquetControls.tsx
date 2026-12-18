@@ -194,7 +194,7 @@ export function BouquetControls({ label, hint, onCue, onSmell }: Props) {
       />
       <p
         aria-hidden
-        className={`pointer-events-none absolute inset-x-0 bottom-[2.5%] text-center font-body text-[0.8rem] uppercase tracking-[0.14em] text-(--c-ink) [text-shadow:0_1px_10px_var(--c-shade)] transition-opacity duration-1000 motion-reduce:duration-200 ${
+        className={`pointer-events-none absolute inset-x-0 bottom-[2.5%] whitespace-nowrap text-center font-body text-[clamp(0.6rem,2.7vw,0.8rem)] uppercase tracking-[0.14em] portrait:tracking-[0.08em] text-(--c-ink) [text-shadow:0_1px_10px_var(--c-shade)] transition-opacity duration-1000 motion-reduce:duration-200 ${
           touched ? "opacity-0" : "animate-[ff-hint-in_1s_ease-out_1.5s_backwards] opacity-75"
         }`}
       >

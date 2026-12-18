@@ -30,6 +30,8 @@ import {
   copyPose,
   createPose,
   poseQuaternion,
+  portraitFraming,
+  type Framing,
   type GlovePose,
 } from "@/engine/hand/poses";
 import type { JourneyPath } from "@/engine/pathCurve";
@@ -204,6 +206,7 @@ export function JourneyHand({ runtimeRef, path, config, shading, wind, heightAt,
     wasCued: false,
     wave: null as gsap.core.Timeline | null,
     offset: new Vector3(),
+    framing: { depth: 1, x: 1 } as Framing,
     quaternion: new Quaternion(),
     a: new Matrix4(),
     b: new Matrix4(),
@@ -356,9 +359,12 @@ export function JourneyHand({ runtimeRef, path, config, shading, wind, heightAt,
       pose.twist[1] += seam.turnYaw * TURN_WRIST;
     }
 
-    // Colocación en el espacio de la cámara.
+    // Colocación en el espacio de la cámara, con el encuadre vertical (D-078).
     const camera = state.camera;
-    root.position.copy(x.offset.fromArray(pose.offset).applyMatrix4(camera.matrixWorld));
+    const framing = portraitFraming(state.size.width / Math.max(1, state.size.height), x.framing);
+    x.offset.fromArray(pose.offset);
+    x.offset.x *= framing.x;
+    root.position.copy(x.offset.multiplyScalar(framing.depth).applyMatrix4(camera.matrixWorld));
     poseQuaternion(pose, x.quaternion);
     root.quaternion.copy(camera.quaternion).multiply(x.quaternion);
     root.updateMatrixWorld(true);
@@ -442,6 +448,8 @@ export function JourneyHand({ runtimeRef, path, config, shading, wind, heightAt,
             geometry={flower.geometry}
             material={flowerMaterial}
             dispose={null}
+            // Solo proyecta sombra plantada: `Precompile` compila ese pase al cargar.
+            userData={{ precompileShadow: true }}
             ref={(mesh) => {
               flowerMeshes.current[k] = mesh;
             }}

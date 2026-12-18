@@ -4,7 +4,7 @@ import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import { Color, FogExp2, SphereGeometry, type Mesh, type Vector3 } from "three";
 import { deriveSunGlow, type LiveAtmosphere } from "@/engine/atmosphere";
-import { createSkyMaterial, updateSkyMaterial } from "@/engine/shading/sky";
+import { createSkyMaterial, deriveHorizonFog, updateSkyMaterial } from "@/engine/shading/sky";
 import type { WorldShading } from "@/engine/shading/worldShading";
 import { useDisposeOnChange } from "@/hooks/useDisposeOnChange";
 
@@ -37,15 +37,19 @@ export function Sky({ live, sunDirection, shading, glowReference }: Props) {
   useDisposeOnChange(geometries);
   useDisposeOnChange(materials);
 
+  /** Niebla efectiva, la misma que usa el cielo en el horizonte (D-079). */
+  const fog = useMemo(() => new Color(), []);
+
   useFrame(({ scene, camera }) => {
     meshRef.current?.position.copy(camera.position);
     updateSkyMaterial(material, live);
     shading.uSunDir.value.copy(sunDirection);
     deriveSunGlow(live, shading.uSunGlow.value, GLOW_STRENGTH, glowReference);
     // El fondo solo se ve antes de que compile la cúpula: color de la niebla.
-    if (scene.background instanceof Color) scene.background.copy(live.fog);
+    deriveHorizonFog(live, fog);
+    if (scene.background instanceof Color) scene.background.copy(fog);
     if (scene.fog instanceof FogExp2) {
-      scene.fog.color.copy(live.fog);
+      scene.fog.color.copy(fog);
       scene.fog.density = live.fogDensity;
     }
   });
