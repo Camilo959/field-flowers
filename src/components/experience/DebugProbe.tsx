@@ -45,7 +45,7 @@ export function DebugProbe({ runtimeRef, panelRef, tier, pathLength, messageBoxR
       `geo / tex  ${memory.geometries} / ${memory.textures}`,
       // Animaciones vivas de primer nivel: debe quedar estable entre ciclos (H6).
       `gsap       ${gsap.globalTimeline.getChildren(false, true, true).length}`,
-      `tier       ${tier}`,
+      `tier       ${tier}  ·  dpr ${gl.getPixelRatio().toFixed(2)}`,
       `stage      ${r.stage}${r.paused ? " (pausa)" : ""}`,
       `progress   ${(r.progress * 100).toFixed(1)} %  ·  ${(r.progress * pathLength).toFixed(1)} / ${pathLength.toFixed(1)} m`,
       `chapter    ${r.chapterIndex}  ·  timeScale ${r.timeScale.toFixed(2)}`,

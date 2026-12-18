@@ -40,6 +40,8 @@ interface Props {
   /** Altura del suelo dibujado, para posar el relleno en la ladera. */
   heightAt(x: number, z: number): number;
   reducedMotion: boolean;
+  /** Tier: si las flores proyectan sombra (en `medium` no, D-077). */
+  castShadow: boolean;
 }
 
 /**
@@ -48,7 +50,7 @@ interface Props {
  * los mismos chunks un `InstancedMesh` de relleno barato sin sombra propia.
  * Una geometría y un material por tipo, compartidos por todos sus chunks.
  */
-export function Field({ path, chapter, multiplier, exclude, wind, shading, heightAt, reducedMotion }: Props) {
+export function Field({ path, chapter, multiplier, exclude, wind, shading, heightAt, reducedMotion, castShadow }: Props) {
   const flower = useMemo(() => {
     const geometry = buildFlower(chapter.flower, "field");
     geometry.computeBoundingBox();
@@ -114,7 +116,7 @@ export function Field({ path, chapter, multiplier, exclude, wind, shading, heigh
           material={materials.material}
           depth={materials.depth}
           reach={materials.reach}
-          castShadow
+          castShadow={castShadow}
         />
       ))}
       {coverChunks.map((chunk, index) => (

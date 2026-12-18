@@ -22,10 +22,14 @@ export const fontDisplay = Fraunces({
   axes: ["SOFT", "WONK"],
 });
 
-/** Texto. Newsreader sale de la Ref-2 del autor. La itálica lleva el mensaje. */
+/**
+ * Texto. Newsreader sale de la Ref-2 del autor. Solo la redonda: la itálica del
+ * mensaje vive en el 3D con su propio woff (D-069), y el fallback sin WebGL la
+ * toma de ese mismo archivo (`--font-message` en globals.css), sin precarga (P-2, D-080).
+ */
 export const fontText = Newsreader({
   subsets: ["latin"],
   display: "swap",
   variable: "--ff-text",
-  style: ["normal", "italic"],
+  style: "normal",
 });

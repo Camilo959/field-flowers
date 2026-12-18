@@ -1,7 +1,8 @@
 "use client";
 
+import { PerformanceMonitor } from "@react-three/drei";
 import { Canvas } from "@react-three/fiber";
-import { useMemo, useRef, useState, type RefObject } from "react";
+import { useCallback, useMemo, useRef, useState, type RefObject } from "react";
 import { Color, Vector3 } from "three";
 import { artFlowers, journey } from "@/content/journey.config";
 import { createLiveAtmosphere } from "@/engine/atmosphere";
@@ -28,11 +29,14 @@ import { JourneyDirector } from "./JourneyDirector";
 import { Lighting } from "./Lighting";
 import { Path } from "./Path";
 import { Pollen } from "./Pollen";
+import { Precompile } from "./Precompile";
 import { TONE_MAPPING } from "./renderSettings";
 import { Sky } from "./Sky";
 import { WindClock } from "./WindClock";
 
 const CAMERA_FAR = 220;
+/** Bajada en caliente (H9, D-077): solo el `pixelRatio`, de a 0.25, hasta 1. */
+const DPR_STEP = 0.25;
 /** Radio del claro final, libre de flores. */
 const CLEARING_RADIUS_M = 5;
 
@@ -42,10 +46,12 @@ export interface FlowerJourneyProps {
   reducedMotion: boolean;
   /** Solo con `?debug`. */
   debugPanelRef: RefObject<HTMLPreElement | null> | null;
+  /** Una vez, con todos los programas compilados (H9): la intro deja de esperar. */
+  onReady?: () => void;
 }
 
 /** Mundo 3D. Se carga solo en cliente (`dynamic(..., { ssr: false })`). */
-export default function FlowerJourney({ runtimeRef, actions, reducedMotion, debugPanelRef }: FlowerJourneyProps) {
+export default function FlowerJourney({ runtimeRef, actions, reducedMotion, debugPanelRef, onReady }: FlowerJourneyProps) {
   const [tier] = useState(
     () =>
       tierOverride(window.location.search) ??
@@ -55,6 +61,14 @@ export default function FlowerJourney({ runtimeRef, actions, reducedMotion, debu
       }),
   );
   const settings = TIER_SETTINGS[tier];
+  /**
+   * Techo del `pixelRatio`. Baja si el FPS cae de forma sostenida; el tier (y con
+   * él las flores y las sombras) no cambia en caliente: reconstruir los campos
+   * costaría más tirones de los que ahorra. Es estado de React, pero solo cambia
+   * en esas bajadas, nunca por frame.
+   */
+  const [maxDpr, setMaxDpr] = useState(settings.maxPixelRatio);
+  const lowerDpr = useCallback(() => setMaxDpr((current) => Math.max(1, current - DPR_STEP)), []);
   const [live] = useState(() => createLiveAtmosphere(journey.chapters[0].atmosphere));
   /** Un único uniform de tiempo para el viento de todos los campos. */
   const [wind] = useState(createWindUniforms);
@@ -89,7 +103,7 @@ export default function FlowerJourney({ runtimeRef, actions, reducedMotion, debu
     <Canvas
       style={{ position: "absolute", inset: 0 }}
       shadows={settings.shadowMapSize > 0 ? "percentage" : false}
-      dpr={[1, settings.maxPixelRatio]}
+      dpr={[1, maxDpr]}
       camera={{
         fov: journey.camera.fov,
         near: 0.1,
@@ -98,6 +112,7 @@ export default function FlowerJourney({ runtimeRef, actions, reducedMotion, debu
       }}
       gl={{ antialias: true, powerPreference: "high-performance", toneMapping: TONE_MAPPING }}
     >
+      <PerformanceMonitor onDecline={lowerDpr} flipflops={3} onFallback={() => setMaxDpr(1)} />
       <JourneyDirector runtimeRef={runtimeRef} actions={actions} config={journey} />
       <AtmosphereDriver runtimeRef={runtimeRef} live={live} config={journey} />
       <FirstPersonRig runtimeRef={runtimeRef} path={world.path} config={journey} reducedMotion={reducedMotion} />
@@ -125,6 +140,7 @@ export default function FlowerJourney({ runtimeRef, actions, reducedMotion, debu
           shading={shading}
           heightAt={world.terrain.heightAt}
           reducedMotion={reducedMotion}
+          castShadow={settings.shadowMapSize > 0 && settings.flowerShadows}
         />
       ))}
 
@@ -165,6 +181,9 @@ export default function FlowerJourney({ runtimeRef, actions, reducedMotion, debu
         hideFill={hideMessageFill}
         boxRef={debugPanelRef ? messageBoxRef : null}
       />
+
+      {/* Último del árbol: precompila tras los demás `useFrame`. */}
+      <Precompile shadows={settings.shadowMapSize > 0} onReady={onReady} />
 
       {debugPanelRef && (
         <DebugProbe

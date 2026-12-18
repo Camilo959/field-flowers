@@ -5,6 +5,8 @@ export interface TierSettings {
   flowerMultiplier: number;
   /** 0 = sin sombras. */
   shadowMapSize: 0 | 1024 | 2048;
+  /** Si las flores de campo proyectan sombra. El guante y la flor plantada, siempre que haya sombras (D-077). */
+  flowerShadows: boolean;
   maxPixelRatio: number;
   /** Motas de polen (ambiente / halo / ramo). PERFORMANCE: ≤ 400 escritorio, ≤ 150 móvil. */
   pollen: { ambient: number; halo: number; bouquet: number };
@@ -12,9 +14,9 @@ export interface TierSettings {
 
 /** Valores de docs/PERFORMANCE.md. */
 export const TIER_SETTINGS: Record<QualityTier, TierSettings> = {
-  high: { flowerMultiplier: 1, shadowMapSize: 2048, maxPixelRatio: 2, pollen: { ambient: 260, halo: 36, bouquet: 104 } },
-  medium: { flowerMultiplier: 0.6, shadowMapSize: 1024, maxPixelRatio: 1.5, pollen: { ambient: 84, halo: 18, bouquet: 48 } },
-  low: { flowerMultiplier: 0.35, shadowMapSize: 0, maxPixelRatio: 1.5, pollen: { ambient: 84, halo: 18, bouquet: 48 } },
+  high: { flowerMultiplier: 1, shadowMapSize: 2048, flowerShadows: true, maxPixelRatio: 2, pollen: { ambient: 260, halo: 36, bouquet: 104 } },
+  medium: { flowerMultiplier: 0.5, shadowMapSize: 1024, flowerShadows: false, maxPixelRatio: 1.5, pollen: { ambient: 84, halo: 18, bouquet: 48 } },
+  low: { flowerMultiplier: 0.35, shadowMapSize: 0, flowerShadows: false, maxPixelRatio: 1.5, pollen: { ambient: 84, halo: 18, bouquet: 48 } },
 };
 
 export interface DeviceHints {
