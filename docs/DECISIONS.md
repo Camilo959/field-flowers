@@ -1693,6 +1693,250 @@ un ciclo con reposo, alternando base y nuevo:
 - El pico sigue en el capítulo 1: high 393.9k, al 98.5 % del tope. Low no
   necesitó recortes aparte de las 2 octavas de nubes.
 
+## 2026-12-18 · Pulido 2 (después de `pulido-1`)
+
+Mismo método que Pulido 1: producción en la copia aislada (D-034). Base =
+build de `pulido-1` en `:3319`, nuevo en `:3318`, Chrome headless con GPU
+real. Hojas en `docs/captures/pulido2/`.
+
+También se corrigió «repo privado» → **público** en CLAUDE.md, README,
+MILESTONES y D-081 (con nota fechada). El `noindex` no cambia.
+
+### D-088 · Frases al tocar el ramo
+
+**Contenido.** Las 14 frases del autor, tal cual, en `copy.bouquetPhrases`.
+Cada una va partida en `{ text, emoji }` (contrato `BouquetPhrase` en
+`types/journey.ts`). Así el emoji va en su propio `span`, con la fuente de
+emoji del sistema y sin halo. `validateConfig` exige al menos 2 frases (para
+poder no repetir seguidas), `text` y `emoji` no vacíos tras `trim`, y ningún
+texto duplicado.
+
+**Orden** (`engine/bouquet/phrases.ts`, lógica pura).
+
+- Una bolsa barajada (Fisher–Yates con `mulberry32`). La semilla sale de
+  `crypto.getRandomValues` una vez por visita.
+- No se repite ninguna frase hasta agotar la bolsa. Al rebarajar, si la
+  primera de la nueva bolsa es la última mostrada, se intercambia con otra:
+  nunca salen dos iguales seguidas.
+- La bolsa vive en un `ref` de `JourneyApp` y sobrevive a «Volver a empezar».
+- Prueba con 1000 semillas × 5 bolsas: 0 repeticiones dentro de una bolsa y
+  0 frases iguales seguidas en el cambio de bolsa.
+
+**Gestos** (`ui/BouquetControls.tsx`). Los que había no cambian: mantener =
+oler, arrastrar = girar.
+
+- Un **toque** es soltar sin haber arrastrado y antes de que se dispare el
+  temporizador de oler (`holdToSmellMs`, 260 ms). Solo entonces se llama a
+  `onTap`.
+- **Teclado (cambio)**: Enter y Espacio olían al instante en `keydown`. Ahora
+  usan el mismo temporizador de 260 ms que el puntero: soltar antes = frase,
+  mantener = oler. Sin esto no había forma de pedir una frase con teclado.
+  `onBlur` cancela el temporizador.
+- Probado: toque corto → frase; mantener 700 ms (ratón y teclado) → oler sin
+  frase; arrastrar → girar sin frase.
+
+**Render** (`ui/BouquetPhrases.tsx`, 2D con Tailwind).
+
+- El estado React es la lista de frases visibles (como mucho 2). Cambia por
+  toque, nunca por frame.
+- Al llegar una frase nueva, la anterior se funde en 300 ms y se retira con
+  `onTransitionEnd`. Con toques rápidos, la vieja está a opacidad ~0.007
+  cuando la nueva está entera.
+- Animación CSS `ff-phrase-float`: aparece, sube ~2 rem y se va hacia los
+  2.8 s. Con `prefers-reduced-motion`, `ff-phrase-fade`: solo opacidad.
+- **Ubicación**. En apaisado, a los lados de la cúpula, alternando izquierda
+  y derecha, a la altura de las cabezas o algo más abajo, sobre el campo. En
+  vertical, en la franja libre entre el mensaje y la cúpula, con un ligero
+  desfase alterno. Nunca encima del mensaje ni de «Volver a empezar».
+- **Sin caja**: `font-body` en `--c-ink`, halo de 5 capas de `text-shadow` en
+  `--c-shade` y un scrim radial muy difuso en `--c-scrim` (ART_DIRECTION §3b).
+  No hay colores nuevos.
+- **Accesible**: un `<p aria-live="polite">` (sr-only) con el texto de la
+  última frase. La capa visual es `aria-hidden`, para no leerla dos veces.
+
+**Rondas** (hojas `pulido2-frases-rondas` y `pulido2-frases-390-rondas`).
+
+- **R1**: las frases salían encima de la cúpula y el scrim oscuro y elíptico
+  se leía como una mancha.
+- **R2/R3**: fuera de la cúpula (a 0.56 × su tamaño del centro), más abajo
+  y sobre el campo, con el halo en los glifos.
+- **Final**: en vertical, más arriba (`bottom-[65%]`) y con un halo de 5
+  capas.
+
+| Contraste (p5 de los glifos) | R3 | Final |
+|---|---|---|
+| Escritorio 1600 × 1000, high | 5.56–11.11 | **5.46–9.71** |
+| 390 × 844, low | 4.47–6.62 (2 de 4 por debajo de 4.5 o en el límite) | **5.69–8.99** |
+| `prefers-reduced-motion` | 6.52 | — |
+
+Medido sobre capturas de producción con las animaciones detenidas en su
+punto de máxima opacidad.
+
+### D-089 · Flores planas a distancia (LOD)
+
+**El problema.** El pico de high estaba en 393.9k de 400k triángulos, y el de
+medium móvil en 132.8k de 150k. Hacía falta más densidad lejana y, a la vez,
+liberar triángulos.
+
+**Qué cuenta `gl.info`.** `gl.info.render.triangles` cuenta los triángulos
+**enviados**, no los visibles. Encoger una flor en el vertex shader no ahorra
+nada: el ahorro solo llega si se dejan de dibujar chunks enteros.
+
+**Tarjeta plana** (`engine/flowers/flat.ts`).
+
+- ≤ 4 triángulos por flor, con colores por vértice de la paleta de cada tipo
+  y sin texturas. `FLAT_TRIANGLE_BUDGET = 4`, con el mismo `throw` en
+  desarrollo que `cover.ts`.
+- **Girasol**: tallo + hexagrama bicolor (dos triángulos en dos tonos de
+  pétalo) + centro.
+- **Margarita**: hexagrama achatado (se ve desde arriba en ángulo).
+- **Tulipán**: tallo + hoja + copa.
+- `FLAT_RECIPES` es un tipo mapeado sobre `FlowerType`: una flor nueva sin
+  receta plana no compila.
+- La tarjeta gira en Y hacia la cámara (billboard cilíndrico), antes del
+  viento. El viento es el mismo (`h²`, fase por instancia).
+- El hexagrama del girasol, visto siempre de frente, se leía como una
+  estrella de David. Por eso la cabeza gira un ángulo distinto por instancia
+  (`FF_HEAD_ROLL`, alrededor de `y = 1.5`, radio 0.23), es bicolor y lleva
+  el centro más pequeño.
+- La tarjeta no proyecta sombra.
+
+**Bandas** (`lod: { start, end }`, con `mid` en el punto medio):
+
+| Tipo | Aparece la plana | Se va la 3D |
+|---|---|---|
+| Girasol | 24 → 27 m | 27 → 30 m |
+| Margarita | 12 → 14 m | 14 → 16 m |
+| Tulipán | 13 → 15 m | 15 → 17 m |
+
+- La plana crece en `[start, mid]` y la 3D encoge en `[mid, end]`, las dos
+  en el shader y por instancia. Cuando la 3D empieza a encoger, la tarjeta ya
+  está entera dentro de su silueta, así que no queda hueco.
+- Las sustitutas ocupan **las mismas posiciones**, escalas y tintes que el
+  campo 3D: `layoutFlat` repite la secuencia de `scatterField`.
+- Tira al caminar (~0.6 m entre fotogramas, hoja `pulido2-lod-tira`): sin
+  saltos visibles.
+
+**`uEye`.** Las distancias se miden desde un uniform nuevo, `uEye` (la cámara
+principal, escrito por `WindClock`), y no desde `cameraPosition`. En el pase
+de sombras, `cameraPosition` es la luz: la sombra de la flor 3D desaparecía
+en la banda. El relleno (D-052) pasa a usar `uEye` también.
+
+**Chunks.**
+
+- Los chunks 3D del campo se parten por lado del camino, como el relleno.
+  La esfera de culling queda en ~8 m en vez de ~15 m.
+- Un chunk 3D se oculta entero (también en el pase de sombras) cuando toda
+  su esfera queda más allá de `lod.end` (`drawWithin`). Los planos, cuando
+  toda su esfera queda dentro de `lod.start` (`drawBeyond`). Es el patrón
+  `useFrame` que ya usaba el relleno.
+- **Draw calls**: con un chunk plano por chunk del camino, medium móvil
+  llegaba a 74 de 80. Ahora hay una malla plana por capítulo y lado, más las
+  dos mitades del semidisco final.
+
+**Mar plano** (`FLAT_SEA`). Son tarjetas extra que solo aparecen de lejos y
+dan densidad sin coste cerca.
+
+- Van de 1.6 a 40 m del camino, por la ladera (`heightAt`), y delante del
+  final en semidisco.
+- La densidad es 2.4 /m² × el multiplicador del tier: high 2.4, medium 1.2
+  y low 0.84.
+- Mallas aparte de las sustitutas. El borde cercano del mar dibujaba una
+  línea de densidad. Ahora el inicio del fundido de cada instancia se
+  desplaza de 0 a 10 m (`FF_FADE_JITTER`, `ramp` 10).
+- **Hash sin seno**: el jitter no funcionaba en ANGLE/D3D11. Con
+  `fract(sin(x) * 43758.5453)`, la precisión daba el mismo valor a todas las
+  instancias. Se comprobó leyendo el shader compilado (enganchando
+  `shaderSource`) y con una rampa de prueba de 80 m. Se cambió por un hash
+  sin seno (Dave Hoskins) en `ffInstanceHash`.
+
+**Resultado por punto** (panel de `?debug`, producción):
+
+| Punto | high antes → después | low antes → después |
+|---|---|---|
+| intro | 66 / 339.5k → 78 / 286.7k | — |
+| 5 % | 66 / 356.3k → 77 / 285.2k | — |
+| cap. 1 | 69 / 381.6k → 75 / 260.8k | 47 / 98.2k → 54 / 86.4k |
+| cap. 2 | 66 / 330.7k → 73 / 279.6k | 44 / 82.1k → 50 / 81.3k |
+| cap. 3 | 52 / 160.5k → 61 / 173.2k | 35 / 46.8k → 42 / 60.8k |
+| final | 44 / 91.6k → 46 / 96.3k | 30 / 48.6k → 31 / 52.5k |
+
+- Medium móvil 390 (por punto): cap. 1 55 / 126.8k → 62 / 102.8k y cap. 2
+  53 / 105.2k → 60 / 100.4k.
+- El capítulo 3 y el final suben porque el mar se ve de lejos en campo
+  abierto. Siguen muy por debajo del pico.
+- Los draw calls suben 6–12, lejos de 120 / 80.
+
+### D-090 · Montañas más verdes
+
+Las refs. 3/4 tienen las laderas cercanas verdes, y las montañas de Pulido 1
+se leían como arena. Solo cambian `MOUNTAIN_LOOK` y `updateMountainMaterial`
+(`engine/shading/mountains.ts`). No hay hex nuevos ni cambios en `content/`.
+
+- **Capa cercana**: `ground` → `leaf` (`nearLeaf` 0.75), con un toque de
+  `shadowTint` (0.12) y de `skyTop` (0.15).
+- **Capa lejana**: `fog` → `ground` (`farGround` 0.35) → `skyTop`. Conserva
+  la bruma dorada.
+- `aerial` [0.08, 0.22, 0.45], `mist` 0.7, `light` 0.45. La bruma de valle
+  es `smoothstep(0.008, 0.036, dir.y)`, y la mezcla por capa
+  `vLayer² · 0.25`.
+- `leaf` es el verde de hoja de la paleta de flores, el mismo `Color` que ya
+  usa el terreno (`FlowerJourney`).
+- **Hallazgo**: parte de la «arena» de los capítulos 2 y 3 son las laderas
+  del **terreno** dentro de la niebla, no las montañas. Al cambiar el
+  material de las montañas, esos píxeles no cambiaban. No se tocó la niebla
+  del terreno: cambiaría la atmósfera de todo el recorrido y el contraste del
+  mensaje.
+- Mismo coste: la misma malla de 1152 triángulos y 1 draw call.
+- Va en su propio commit (`feat: pulido 2 - montañas más verdes`): se puede
+  revertir sin tocar lo demás. Hoja: `pulido2-montanas`.
+- **Mensaje del final**: su fondo no cambia frente a `pulido-1`. En high,
+  la diferencia media por píxel en la zona del mensaje es 0.06/255 y ningún
+  píxel cambia más de 8. En low a 390 es 0.68/255: un 1.3 % de los píxeles
+  cambia más de 8, repartidos por toda la imagen (polen y viento).
+
+### D-091 · Rondas y medición
+
+**Campo lejano** (hoja `pulido2-campo-rondas`). Por orden:
+
+1. Tarjetas planas + mar.
+2. Girasol con giro por instancia, bicolor, y su banda de 18–22 m a 24–30 m.
+3. Chunks planos por capítulo y lado, por los draw calls.
+4. Mar en mallas aparte, con jitter del borde.
+5. El hash sin seno.
+
+Hojas finales: `pulido2-campo-high` y `pulido2-campo-low`.
+
+**A/B del recorrido completo.** Un ciclo con 60 s de reposo entre corridas,
+base y nuevo alternados, sin capturas (método de D-087):
+
+| Tier | Vista | Draw calls máx. | Triángulos máx. | FPS caminando, base (mediana / p5) | FPS caminando, nuevo |
+|---|---|---|---|---|---|
+| high | escritorio | 70 → 78 | 393.9k → **299.6k** | 60 / 51 | 60 / 54 |
+| medium | escritorio | 62 → 70 | 137.9k → **128.8k** | 60 / 60 y 60 / 60 | 60 / 60, 60 / 58 y 60 / 60 |
+| medium | móvil, CPU × 4 | 56 → 64 | 132.8k → **120.2k** | 54 / 46, 60 / 52 y 59 / 50 | 50 / 42, 58 / 49 y 60 / 52 |
+| low | escritorio | 49 → 57 | 102.3k → **95.4k** | 60 / 60 | 60 / 60 |
+
+- **El pico baja en todos los tiers.** high tiene ahora 100k triángulos de
+  margen (estaba al 98.5 % del tope, ahora al 75 %), y medium móvil, 30k.
+- **Medium móvil.** La primera pareja salió peor en los dos lados (base
+  54 / 46, nuevo 50 / 42). Se repitieron dos parejas más en orden alterno,
+  empezando por el nuevo: 58 / 49 y 60 / 52 frente a 60 / 52 y 59 / 50. Es
+  ruido, no un coste fijo.
+- **El final sube** porque el mar se ve en el semidisco delante del ramo:
+  high 91.6k → 96.3k, medium 53.5k → 59.1k, medium móvil 52.3k → 72.4k y low
+  48.6k → 52.5k. Sigue muy por debajo del pico.
+- **Primera frase**: un coste de una sola vez. Con CPU × 4 da 150 + 100 ms
+  (unos 40 + 25 ms sin estrangular); los toques siguientes, ≤ 50 ms. La
+  fuente ya está cargada (Newsreader es variable), así que lo más probable es
+  la primera búsqueda de la fuente de emoji y el primer estilo de la capa. Se
+  acepta: el ramo está quieto.
+- **Tirones aislados sin causa encontrada**: 867 ms al 93 % en 1 de 3
+  corridas de medium móvil, y 109 ms al 97.7 % en 1 de 3 de medium
+  escritorio. Al repetir no aparecieron (medium escritorio: 60 / 58 y
+  60 / 60 sin frames > 50 ms en ese tramo). `Precompile` ya dibuja todo con
+  todo visible, así que no es una compilación tardía. Queda como P-7.
+
 ---
 
 ## Pendiente de decisión
@@ -1705,3 +1949,4 @@ un ciclo con reposo, alternando base y nuevo:
 | P-4 | ~~¿Bloom en `high` de escritorio?~~ → no: high está al 98 % del tope de triángulos y el resplandor ya sale de la bruma y del `lift` (H9) | — |
 | P-5 | ~~¿Migrar a TypeScript 7?~~ → no: `eslint-config-next@16.3.6` sigue sin validarlo (H9) | — |
 | P-6 | ~~Girasoles: ¿miran al sol o a la cámara?~~ → cerrado en D-040 | — |
+| P-7 | Tirones aislados cerca del final del recorrido (867 ms al 93 % con medium móvil y CPU × 4; 109 ms con medium escritorio), en 1 de 3 corridas y sin repetirse (D-091) | Si vuelve a aparecer: perfil de rendimiento de Chrome en ese tramo |

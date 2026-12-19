@@ -23,6 +23,7 @@ Regla: si `?debug` reporta números fuera de esta tabla, el hito no está hecho.
 | Margarita instanciada | ≤ 120 |
 | Tulipán instanciado | ≤ 120 |
 | Mata de relleno instanciada (H5, D-052) | ≤ 10 |
+| Tarjeta plana lejana, por flor (Pulido 2, D-089) | ≤ 4 |
 | Terreno (1 malla, sin sombra) | ~15k |
 | Flor héroe del ramo | ≤ 1500 |
 | Mano (guante) | ≤ 3000 |
@@ -127,3 +128,36 @@ entre corridas.
   (`gl_Position.xyww`) y con prueba de profundidad. Así su shader no corre
   bajo el terreno. Sin esto, high bajaba a 48–54 / 34–47.
 - Final (máximo de la etapa): high 91.6k y low 48.6k triángulos.
+
+## Pulido 2 (D-088, D-089, D-090, D-091)
+
+Flores planas a distancia: más allá de una banda por tipo (girasol 24–30 m,
+margarita 12–16 m y tulipán 13–17 m), los chunks 3D dejan de dibujarse y
+una tarjeta de ≤ 4 triángulos ocupa su lugar. Además hay un mar de tarjetas
+lejanas de 1.6 a 40 m del camino.
+
+| Tier | Multiplicador de flores | Mar plano (/m²) |
+|---|---|---|
+| high | 1.0 | 2.4 |
+| medium | 0.5 | 1.2 |
+| low | 0.35 | 0.84 |
+
+A/B alternada contra `pulido-1`, con 60 s de reposo entre corridas:
+
+| Tier | Vista | Draw calls máx. | Triángulos máx. | FPS caminando (mediana / p5), antes → después |
+|---|---|---|---|---|
+| high | escritorio | 70 → 78 | 393.9k → 299.6k | 60 / 51 → 60 / 54 |
+| medium | escritorio | 62 → 70 | 137.9k → 128.8k | 60 / 60 → 60 / 58–60 |
+| medium | móvil, CPU × 4 | 56 → 64 | 132.8k → 120.2k | 54–60 / 46–52 → 50–60 / 42–52 (3 parejas, ruido) |
+| low | escritorio | 49 → 57 | 102.3k → 95.4k | 60 / 60 → 60 / 60 |
+
+- `gl.info.render.triangles` cuenta lo enviado: el ahorro sale de **ocultar
+  chunks enteros**, no de encoger flores en el shader.
+- Los draw calls suben 8 por los chunks 3D partidos por lado y las mallas
+  planas (una por capítulo y lado, más el semidisco final). Siguen lejos de
+  120 / 80.
+- Final (máximo de la etapa): high 96.3k, medium 59.1k, medium móvil 72.4k y
+  low 52.5k triángulos. Sube porque el mar se ve delante del ramo.
+- Las montañas más verdes (D-090) cuestan lo mismo: es la misma malla.
+- Las frases (D-088) son HTML. La primera cuesta una vez ~40 ms reales;
+  las siguientes, nada medible.

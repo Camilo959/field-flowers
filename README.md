@@ -16,7 +16,8 @@ bots de vista previa (WhatsApp, Telegram, X, Facebook…) sí pueden leer la
 imagen y el título al compartir el enlace (D-086).
 
 **Estado:** terminado (H0–H10) + Pulido 1 (cielo, sol, nubes, montañas y
-vista previa; D-082…D-087). Producción: _URL de Vercel_.
+vista previa; D-082…D-087) + Pulido 2 (frases al tocar el ramo, flores planas
+a distancia, montañas más verdes; D-088…D-091). Producción: _URL de Vercel_.
 
 ## Correrlo en local
 

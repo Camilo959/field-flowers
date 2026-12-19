@@ -50,7 +50,7 @@ Regla principal: **`experience` = 3D, `ui` = 2D.** No mezclar.
 **Tailwind solo en `ui/`.** En 3D: materiales, geometría y refs.
 
 Flor nueva: ampliar `FlowerType` → receta en `engine/flowers/` → registrarla en
-`registry.ts`. Sin tocar la lógica del recorrido.
+`registry.ts` → su tarjeta plana lejana en `flat.ts` (si falta, no compila; D-089). Sin tocar la lógica del recorrido.
 Paisaje nuevo o cambiado: editar `chapters` en `journey.config.ts`.
 
 ## Reglas técnicas duras
@@ -77,8 +77,8 @@ Paisaje nuevo o cambiado: editar `chapters` en `journey.config.ts`.
 Escritorio: 60 FPS, <120 draw calls, <400k triángulos, sombras 2048, `pixelRatio` ≤2.
 Móvil: ≥30 FPS, <80 draw calls, <150k triángulos, sombras 1024, `pixelRatio` ≤1.5,
 sin post-proceso, ≤150 partículas.
-Triángulos por flor: girasol ≤250, margarita ≤120, tulipán ≤120; flores héroe ≤1500;
-mano ≤3000. Multiplicador de cantidad: high 1.0 / medium 0.5 / low 0.35
+Triángulos por flor: girasol ≤250, margarita ≤120, tulipán ≤120; tarjeta plana lejana ≤4
+(D-089); flores héroe ≤1500; mano ≤3000. Multiplicador de cantidad: high 1.0 / medium 0.5 / low 0.35
 (medium sin sombras de flores de campo, D-077).
 
 ## Flujo de trabajo
