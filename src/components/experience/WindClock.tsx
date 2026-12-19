@@ -2,7 +2,7 @@
 
 import { useFrame } from "@react-three/fiber";
 import { useRef, type RefObject } from "react";
-import { advanceWind, setWindGust, type WindUniforms } from "@/engine/flowers/wind";
+import { advanceWind, setWindEye, setWindGust, type WindUniforms } from "@/engine/flowers/wind";
 import { smoothstep } from "@/engine/noise";
 import type { JourneyRuntime } from "@/hooks/useJourney";
 import { MAX_DELTA_SEC } from "./frameOrder";
@@ -20,15 +20,18 @@ interface Props {
 
 /**
  * Hace correr el uniform de tiempo del viento con el delta real (sigue en pausa)
- * y dispara la ráfaga al cambiar de capítulo (ART_DIRECTION §8, D-053). Sin
+ * y dispara la ráfaga al cambiar de capítulo (ART_DIRECTION §8, D-053). También
+ * deja la posición de la cámara en `uEye` para los fundidos por distancia. Sin
  * render ni estado de React.
  */
 export function WindClock({ wind, runtimeRef, gustSec = 3 }: Props) {
   const seen = useRef({ chapter: 0, reset: -1, since: Infinity });
 
-  useFrame((_, delta) => {
+  useFrame(({ camera }, delta) => {
     const dt = Math.min(delta, MAX_DELTA_SEC);
     advanceWind(wind, dt);
+    // Después del rig (prioridad 0 > −2): la cámara ya está en su sitio de este frame.
+    setWindEye(wind, camera.position);
     const r = runtimeRef?.current;
     if (!r) return;
     const s = seen.current;

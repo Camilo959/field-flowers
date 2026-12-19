@@ -9,8 +9,9 @@ import {
   type MeshDepthMaterial,
   type MeshStandardMaterial,
 } from "three";
-import { layoutCover, layoutField, type FieldChunk } from "@/engine/fieldLayout";
+import { FLAT_SEA, layoutCover, layoutField, layoutFlat, type FieldChunk } from "@/engine/fieldLayout";
 import { buildCover } from "@/engine/flowers/cover";
+import { buildFlat, FLAT_RECIPES } from "@/engine/flowers/flat";
 import { FLOWER_TRANSLUCENCY } from "@/engine/flowers/material";
 import { buildFlower } from "@/engine/flowers/registry";
 import { createFieldMaterials, type WindUniforms } from "@/engine/flowers/wind";
@@ -46,9 +47,14 @@ interface Props {
 
 /**
  * Campo de un capítulo: la receta de campo de su flor en un `InstancedMesh` por
- * chunk de ~12 m, para que el culling descarte lo que no se ve (regla 3), y en
- * los mismos chunks un `InstancedMesh` de relleno barato sin sombra propia.
- * Una geometría y un material por tipo, compartidos por todos sus chunks.
+ * chunk de ~12 m y lado, para que el culling descarte lo que no se ve (regla 3),
+ * y en los mismos chunks un `InstancedMesh` de relleno barato sin sombra propia.
+ *
+ * Nivel de detalle (Pulido 2): más allá de `lod` la flor 3D encoge y la sustituye
+ * su tarjeta plana (`flat.ts`), que además llena el valle de lejos. Los chunks 3D
+ * que quedan enteros más allá no se dibujan (tampoco en el pase de sombras): de
+ * ahí sale el ahorro, porque encoger en el shader no baja los triángulos.
+ * Una geometría y un material por tipo y capa, compartidos por todos sus chunks.
  */
 export function Field({ path, chapter, multiplier, exclude, wind, shading, heightAt, reducedMotion, castShadow }: Props) {
   const flower = useMemo(() => {
@@ -61,6 +67,9 @@ export function Field({ path, chapter, multiplier, exclude, wind, shading, heigh
     const geometry = buildCover(chapter.flower);
     return { geometry, height: geometry.boundingBox?.max.y ?? 0.3 };
   }, [chapter.flower]);
+  const flat = useMemo(() => buildFlat(chapter.flower), [chapter.flower]);
+  const lod = FLAT_RECIPES[chapter.flower].lod;
+  const lodMid = (lod.start + lod.end) / 2;
 
   const strength = chapter.ambient?.wind ?? DEFAULT_WIND;
   const motion = reducedMotion ? REDUCED_MOTION_WIND : 1;
@@ -72,8 +81,41 @@ export function Field({ path, chapter, multiplier, exclude, wind, shading, heigh
         motion,
         shading,
         translucency: FLOWER_TRANSLUCENCY,
+        fade: { start: lodMid, end: lod.end },
       }),
-    [wind, flower.height, strength, motion, shading],
+    [wind, flower.height, strength, motion, shading, lodMid, lod.end],
+  );
+  // La tarjeta crece dentro de la flor 3D antes de que esta empiece a encoger.
+  // Misma altura de viento que la 3D: las puntas se mueven igual.
+  const flatMaterials = useMemo(
+    () =>
+      createFieldMaterials(wind, {
+        height: flower.height,
+        strength,
+        motion,
+        shading,
+        translucency: FLOWER_TRANSLUCENCY,
+        fadeIn: { start: lod.start, end: lodMid },
+        billboard: true,
+        headRoll: FLAT_RECIPES[chapter.flower].headRoll,
+      }),
+    [wind, flower.height, strength, motion, shading, lod.start, lodMid, chapter.flower],
+  );
+  // El mar: mismo fundido, con un desfase al azar por tarjeta.
+  const seaMaterials = useMemo(
+    () =>
+      createFieldMaterials(wind, {
+        height: flower.height,
+        strength,
+        motion,
+        shading,
+        translucency: FLOWER_TRANSLUCENCY,
+        fadeIn: { start: lod.start, end: lodMid },
+        fadeJitter: FLAT_SEA.ramp,
+        billboard: true,
+        headRoll: FLAT_RECIPES[chapter.flower].headRoll,
+      }),
+    [wind, flower.height, strength, motion, shading, lod.start, lodMid, chapter.flower],
   );
   const coverMaterials = useMemo(
     () =>
@@ -89,10 +131,19 @@ export function Field({ path, chapter, multiplier, exclude, wind, shading, heigh
   );
 
   // Se libera dentro del Canvas (D-037), al cambiar y al desmontar (regla 9).
-  const geometries = useMemo(() => [flower.geometry, cover.geometry], [flower, cover]);
+  const geometries = useMemo(() => [flower.geometry, cover.geometry, flat], [flower, cover, flat]);
   const ownMaterials = useMemo(
-    () => [materials.material, materials.depth, coverMaterials.material, coverMaterials.depth],
-    [materials, coverMaterials],
+    () => [
+      materials.material,
+      materials.depth,
+      coverMaterials.material,
+      coverMaterials.depth,
+      flatMaterials.material,
+      flatMaterials.depth,
+      seaMaterials.material,
+      seaMaterials.depth,
+    ],
+    [materials, coverMaterials, flatMaterials, seaMaterials],
   );
   useDisposeOnChange(geometries);
   useDisposeOnChange(ownMaterials);
@@ -103,6 +154,10 @@ export function Field({ path, chapter, multiplier, exclude, wind, shading, heigh
   );
   const coverChunks = useMemo(
     () => layoutCover(path, chapter, { multiplier, exclude, heightAt }),
+    [path, chapter, multiplier, exclude, heightAt],
+  );
+  const flatChunks = useMemo(
+    () => layoutFlat(path, chapter, { multiplier, exclude, heightAt }),
     [path, chapter, multiplier, exclude, heightAt],
   );
 
@@ -117,6 +172,31 @@ export function Field({ path, chapter, multiplier, exclude, wind, shading, heigh
           depth={materials.depth}
           reach={materials.reach}
           castShadow={castShadow}
+          drawWithin={lod.end}
+        />
+      ))}
+      {flatChunks.replacements.map((chunk, index) => (
+        <Chunk
+          key={`p${index}:${chunk.count}`}
+          chunk={chunk}
+          geometry={flat}
+          material={flatMaterials.material}
+          depth={null}
+          reach={flatMaterials.reach}
+          castShadow={false}
+          drawBeyond={lod.start}
+        />
+      ))}
+      {flatChunks.sea.map((chunk, index) => (
+        <Chunk
+          key={`s${index}:${chunk.count}`}
+          chunk={chunk}
+          geometry={flat}
+          material={seaMaterials.material}
+          depth={null}
+          reach={seaMaterials.reach}
+          castShadow={false}
+          drawBeyond={lod.start}
         />
       ))}
       {coverChunks.map((chunk, index) => (
@@ -143,8 +223,10 @@ interface ChunkProps {
   /** Margen del viento para la esfera de culling. */
   reach: number;
   castShadow: boolean;
-  /** Solo el relleno: más allá de esta distancia (m) a la cámara el chunk no se dibuja. */
+  /** Si queda entero más allá de esta distancia (m) a la cámara, el chunk no se dibuja. */
   drawWithin?: number;
+  /** Si queda entero más cerca que esta distancia (m), no se dibuja (la capa plana). */
+  drawBeyond?: number;
 }
 
 /**
@@ -152,16 +234,19 @@ interface ChunkProps {
  * objeto y liberaría la geometría y los materiales que comparten todos los
  * chunks. Aquí solo se liberan los buffers de instancia propios.
  */
-function Chunk({ chunk, geometry, material, depth, reach, castShadow, drawWithin }: ChunkProps) {
+function Chunk({ chunk, geometry, material, depth, reach, castShadow, drawWithin, drawBeyond }: ChunkProps) {
   const meshRef = useRef<InstancedMesh>(null);
 
-  // El relleno ya encogió a cero en `drawWithin`: el chunk entero se puede saltar.
+  // Lo que el shader ya encogió a cero (más allá de `drawWithin`, o más cerca de
+  // `drawBeyond` en la capa plana) no se dibuja: el chunk entero se salta.
   useFrame(({ camera }) => {
     const mesh = meshRef.current;
     const sphere = mesh?.boundingSphere;
-    if (drawWithin === undefined || !mesh || !sphere) return;
+    if ((drawWithin === undefined && drawBeyond === undefined) || !mesh || !sphere) return;
     const distance = Math.hypot(sphere.center.x - camera.position.x, sphere.center.z - camera.position.z);
-    mesh.visible = distance - sphere.radius < drawWithin;
+    mesh.visible =
+      (drawWithin === undefined || distance - sphere.radius < drawWithin) &&
+      (drawBeyond === undefined || distance + sphere.radius > drawBeyond);
   });
 
   // Antes del primer frame: el programa se compila ya con color por instancia.

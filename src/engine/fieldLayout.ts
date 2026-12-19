@@ -78,23 +78,56 @@ function allocateChunks(layout: Float32Array, chunkCount: number, chunkOf: (u: n
   }));
 }
 
-/**
- * Campo de un capítulo repartido en chunks a lo largo del camino. Determinista:
- * la dispersión usa la semilla del capítulo y la variación (orientación, tinte)
- * otra semilla derivada. Sin objetos por flor: solo buffers empaquetados.
- */
-export function layoutField(path: JourneyPath, chapter: Chapter, options: FieldLayoutOptions): FieldChunk[] {
-  const { multiplier, exclude, chunkM = FIELD_CHUNK_M } = options;
-  const layout = scatterAlongPath(path, {
+/** Lado del camino (0 izquierda, 1 derecha) de un punto, respecto al punto del camino en `u`. */
+function sideOf(path: JourneyPath, u: number, x: number, z: number, point: Vector3, side: Vector3): 0 | 1 {
+  path.pointAt(u, point);
+  path.sideAt(u, side);
+  return (x - point.x) * side.x + (z - point.z) * side.z >= 0 ? 1 : 0;
+}
+
+/** La dispersión de las flores 3D de un capítulo. La reusa la capa plana: mismas posiciones. */
+function scatterField(path: JourneyPath, chapter: Chapter, multiplier: number, exclude: readonly ExclusionCircle[]): Float32Array {
+  return scatterAlongPath(path, {
     range: chapter.range,
     count: Math.max(1, Math.round(chapter.count * multiplier)),
     spread: chapter.spread,
     seed: hashString(chapter.id),
     exclude,
   });
+}
+
+/** Buffers vacíos por cubo, a partir del cubo de cada elemento. */
+function allocateBuckets(buckets: ArrayLike<number>, bucketCount: number): FieldChunk[] {
+  const counts = new Array<number>(bucketCount).fill(0);
+  for (let i = 0; i < buckets.length; i++) counts[buckets[i]]++;
+  return counts.map((count) => ({
+    count,
+    matrices: new Float32Array(count * 16),
+    colors: new Float32Array(count * 3),
+  }));
+}
+
+/**
+ * Campo de un capítulo repartido en chunks a lo largo del camino y, desde
+ * Pulido 2, partidos por lado: una esfera de culling de ~8 m en vez de ~15 m,
+ * para que el corte por distancia (LOD) y el de sombras recorten de verdad.
+ * Determinista: la dispersión usa la semilla del capítulo y la variación
+ * (orientación, tinte) otra semilla derivada. Sin objetos por flor.
+ */
+export function layoutField(path: JourneyPath, chapter: Chapter, options: FieldLayoutOptions): FieldChunk[] {
+  const { multiplier, exclude, chunkM = FIELD_CHUNK_M } = options;
+  const layout = scatterField(path, chapter, multiplier, exclude);
   const total = layout.length / SCATTER_STRIDE;
-  const { chunkCount, chunkOf } = chunkPartition(path, chapter.range, chunkM);
-  const chunks = allocateChunks(layout, chunkCount, chunkOf);
+  const partition = chunkPartition(path, chapter.range, chunkM);
+  const chunkCount = partition.chunkCount * 2;
+  const point = new Vector3();
+  const sideVector = new Vector3();
+  const bucketOf = (o: number) =>
+    partition.chunkOf(layout[o + 4]) * 2 + sideOf(path, layout[o + 4], layout[o], layout[o + 1], point, sideVector);
+  const buckets = new Uint16Array(total);
+  for (let i = 0; i < total; i++) buckets[i] = bucketOf(i * SCATTER_STRIDE);
+  const chunks = allocateBuckets(buckets, chunkCount);
+  const chunkOf = (i: number) => buckets[i];
   const filled = new Array<number>(chunkCount).fill(0);
 
   const orientation = FIELD_ORIENTATION[chapter.flower];
@@ -127,7 +160,7 @@ export function layoutField(path: JourneyPath, chapter: Chapter, options: FieldL
     matrix.compose(position, quaternion, scale);
 
     const brightness = TINT_MIN + random() * (1 - TINT_MIN);
-    const c = chunkOf(u);
+    const c = chunkOf(i);
     const chunk = chunks[c];
     const k = filled[c]++;
     matrix.toArray(chunk.matrices, k * 16);
@@ -169,13 +202,19 @@ export interface CoverLayoutOptions extends FieldLayoutOptions {
  * Semidisco delante del final del camino, por bandas de distancia al final, con el
  * mismo empaquetado que `scatterAlongPath`, con el sector en lugar de `u`.
  */
-function scatterBeyondEnd(path: JourneyPath, seed: number, multiplier: number, exclude: readonly ExclusionCircle[]): Float32Array {
+function scatterBeyondEnd(
+  path: JourneyPath,
+  seed: number,
+  multiplier: number,
+  exclude: readonly ExclusionCircle[],
+  bands: readonly { spread: { min: number; max: number }; density: number }[] = COVER_BANDS,
+): Float32Array {
   const end = path.pointAt(1, new Vector3());
   const forward = path.tangentAt(1, new Vector3()).setY(0).normalize();
   const side = new Vector3(-forward.z, 0, forward.x);
   const random = mulberry32(seed);
   const parts: number[] = [];
-  for (const band of COVER_BANDS) {
+  for (const band of bands) {
     const { min, max } = band.spread;
     const count = Math.round(((Math.PI * (max * max - min * min)) / 2) * band.density * multiplier);
     for (let i = 0; i < count; i++) {
@@ -274,4 +313,121 @@ export function layoutCover(path: JourneyPath, chapter: Chapter, options: CoverL
   }
 
   return chunks.filter((chunk) => chunk.count > 0);
+}
+
+// ---------------------------------------------------------------------------
+// Flores planas (Pulido 2): la versión lejana del campo y el mar de flores.
+// ---------------------------------------------------------------------------
+
+/**
+ * Mar de flores planas, con tarjetas por m² en `high` (× multiplicador del tier).
+ * Del borde del camino a la ladera: solo aparece de lejos (`FF_FADE_IN`), así que
+ * cerca del camino no estorba y de lejos llena el valle, como en las refs. 3 y 4.
+ */
+export const FLAT_SEA = {
+  spread: { min: 1.6, max: 40 },
+  density: 2.4,
+  /** Metros en los que el mar va apareciendo más allá del LOD, tarjeta a tarjeta. */
+  ramp: 10,
+} as const;
+/** Brillo por instancia del mar. */
+const FLAT_TINT_MIN = 0.82;
+
+export interface FlatLayoutOptions extends CoverLayoutOptions {
+  /** Tarjetas por m² del mar en `high` (antes del multiplicador del tier). */
+  seaDensity?: number;
+}
+
+/** Capa plana de un capítulo: sustitutas y mar, en mallas aparte (fundidos distintos). */
+export interface FlatLayout {
+  replacements: FieldChunk[];
+  sea: FieldChunk[];
+}
+
+/**
+ * Capa plana de un capítulo, en un chunk por lado del camino (más dos delante
+ * del final en el último capítulo, solo mar). Cada tarjeta cuesta 4 triángulos:
+ * aquí pesa más el draw call que el culling fino (con un chunk por tramo y lado,
+ * medium en móvil llegaba a 74 de 80 draw calls).
+ *
+ * - **sustitutas**: las mismas posiciones, escalas y tintes que las flores 3D
+ *   (`scatterField` con la misma semilla), para que el cambio de detalle no
+ *   mueva nada;
+ * - **mar**: tarjetas extra con su propia semilla, posadas en la ladera (`heightAt`).
+ *
+ * Matrices sin giro: la tarjeta se orienta hacia la cámara en el shader.
+ */
+export function layoutFlat(path: JourneyPath, chapter: Chapter, options: FlatLayoutOptions): FlatLayout {
+  const { multiplier, exclude, heightAt, seaDensity = FLAT_SEA.density } = options;
+  const closesField = chapter.range[1] >= 1;
+  // Cubos: 0–1 sustitutas por lado; 2–3 mar por lado; 4–5 mar delante del final.
+  const bucketCount = 4 + (closesField ? 2 : 0);
+  const length = (chapter.range[1] - chapter.range[0]) * path.length;
+
+  const field = scatterField(path, chapter, multiplier, exclude);
+  const fieldCount = field.length / SCATTER_STRIDE;
+  // Mismo orden de números aleatorios que `layoutField`: mismo tinte por flor.
+  const fieldTint = new Float32Array(fieldCount);
+  {
+    const random = mulberry32(hashString(`${chapter.id}:variation`));
+    const facePath = FIELD_ORIENTATION[chapter.flower].facePath;
+    for (let i = 0; i < fieldCount; i++) {
+      if (facePath) random();
+      random();
+      random();
+      fieldTint[i] = TINT_MIN + random() * (1 - TINT_MIN);
+    }
+  }
+  const sea = scatterAlongPath(path, {
+    range: chapter.range,
+    count: Math.max(1, Math.round(length * 2 * (FLAT_SEA.spread.max - FLAT_SEA.spread.min) * seaDensity * multiplier)),
+    spread: FLAT_SEA.spread,
+    seed: hashString(`${chapter.id}:flat`),
+    exclude,
+  });
+  const end = closesField
+    ? scatterBeyondEnd(path, hashString(`${chapter.id}:flat:end`), multiplier, exclude, [{ spread: FLAT_SEA.spread, density: seaDensity }])
+    : new Float32Array(0);
+
+  const parts = [field, sea, end];
+  const total = parts.reduce((sum, part) => sum + part.length / SCATTER_STRIDE, 0);
+  const buckets = new Uint16Array(total);
+  const point = new Vector3();
+  const sideVector = new Vector3();
+  let n = 0;
+  [field, sea].forEach((part, p) => {
+    for (let o = 0; o < part.length; o += SCATTER_STRIDE) {
+      buckets[n++] = p * 2 + sideOf(path, part[o + 4], part[o], part[o + 1], point, sideVector);
+    }
+  });
+  // Semidisco del final: sus 4 sectores, en dos mitades.
+  for (let o = 0; o < end.length; o += SCATTER_STRIDE) buckets[n++] = 4 + (end[o + 4] < COVER_END_SECTORS / 2 ? 0 : 1);
+
+  const chunks = allocateBuckets(buckets, bucketCount);
+  const filled = new Array<number>(bucketCount).fill(0);
+  const random = mulberry32(hashString(`${chapter.id}:flat:variation`));
+  const position = new Vector3();
+  const scale = new Vector3();
+  const quaternion = new Quaternion();
+  const matrix = new Matrix4();
+  n = 0;
+  parts.forEach((part, p) => {
+    for (let o = 0; o < part.length; o += SCATTER_STRIDE, n++) {
+      const x = part[o];
+      const z = part[o + 1];
+      // Las sustitutas, a ras de suelo como las 3D (el corredor es llano).
+      position.set(x, p === 0 ? 0 : heightAt(x, z), z);
+      scale.setScalar(part[o + 2]);
+      matrix.compose(position, quaternion, scale);
+      const c = buckets[n];
+      const chunk = chunks[c];
+      const k = filled[c]++;
+      matrix.toArray(chunk.matrices, k * 16);
+      const brightness = p === 0 ? fieldTint[o / SCATTER_STRIDE] : FLAT_TINT_MIN + random() * (1 - FLAT_TINT_MIN);
+      chunk.colors.fill(brightness, k * 3, k * 3 + 3);
+    }
+  });
+
+  const nonEmpty = (list: FieldChunk[]) => list.filter((chunk) => chunk.count > 0);
+  return { replacements: nonEmpty(chunks.slice(0, 2)), sea: nonEmpty(chunks.slice(2)) };
 }
