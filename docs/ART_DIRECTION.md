@@ -43,7 +43,7 @@ escribirlos en un componente.
 | Haze | `#F3BB86` | `fog` (rampa) | Niebla dorada que funde el diorama; aclara sin blanquear ni rosar (D-082) |
 | Olive | `#7E9648` | `ground` (rampa) | Contrasta con el pétalo por **luminosidad**, no por saturación |
 | Sand | `#DDB07D` | `path` (rampa) | Camino legible entre oliva y niebla; oscurece en el final |
-| Shade | `#2E2447` | `shadowTint` + scrim | Sombra ciruela fría, **nunca `#000`**: doble temperatura en cada frame |
+| Shade | `#2E2447` | `shadowTint` | Sombra ciruela fría, **nunca `#000`**: doble temperatura en cada frame. Ya no se usa detrás del texto (D-092) |
 
 Derivados de flor y guante. No cuentan como base, son tintes de los anteriores:
 
@@ -55,7 +55,8 @@ Derivados de flor y guante. No cuentan como base, son tintes de los anteriores:
 | hoja / tallo | `#57702E` / `#4E6A2A` | verdes medidos oscurecidos para recortar sobre Olive |
 | guante / puño | `#FFFBF0` / `#EDD9B4` | marfil cálido, no blanco quirúrgico |
 | texto sobre cielo | `#FFFBF0` | — |
-| scrim de texto | `rgba(46,36,71,.55)` | Shade al 55% |
+| scrim de texto | `rgba(36,48,106,.65)` | azul noche: `skyTop` del final al 65% (D-092) |
+| halo de las letras | `#24306A` (`textShade`) | el mismo `skyTop` del final, por referencia; no es un color nuevo (D-092) |
 
 **Por qué no es genérico:** (1) sombras ciruela frías contra luz ámbar — doble
 temperatura en cada frame; (2) cielo procedural de 3 paradas (horizonte → banda de
@@ -82,19 +83,24 @@ transición de 3 s interpola linealmente sin salto perceptible.
 Contraste verificado (WCAG, luminancia relativa). **Texto oscuro NO sirve**: falla
 contra el suelo.
 
-| Texto | Fondo | Ratio |
+Texto `#FFFBF0` sobre el scrim azul noche `rgba(36,48,106,.65)`, medido en
+pantalla (p5, producción; D-092):
+
+| Texto | Escritorio (high) | 390 × 844 (low) |
 |---|---|---|
-| `#FFFBF0` sobre scrim `rgba(46,36,71,.55)` | `skyHorizon` cap. 1 | 5.31 |
-| `#FFFBF0` sobre scrim | `skyHorizon` finale | 6.62 |
-| `#FFFBF0` sobre scrim | `ground` cap. 1 | 7.22 |
-| `#FFFBF0` sobre scrim | `ground` finale | 8.83 |
-| `#FFFBF0` directo | `skyTop` finale | 11.91 |
+| Título de la intro | 4.83 | 4.65 |
+| Mensaje final | 6.30 | 7.39 |
+| Frases del ramo (al azar) | 5.22–11.37 | 5.70–9.51 |
+| «Cultivando flores…» (carga, D-093) | 4.80 | 4.58 |
+| `#FFFBF0` directo sobre `skyTop` del final | 11.91 (cálculo) | — |
 
 Regla: **el texto va en marfil, nunca oscuro.** El scrim es elíptico, solo tras
-el texto, difuminado, sin caja ni bordes. `text-shadow` suave en `Shade`.
-Cifras recalculadas sobre la propuesta, ver `docs/DECISIONS.md` (D-019); las de
-`skyHorizon`/`skyTop`, con los tokens de Pulido 1 (D-082). En pantalla manda la
-medición sobre la captura (p5 ≥ 4.5).
+el texto, difuminado, sin caja ni bordes. El halo de las letras es azul noche
+(`textShade`), no `Shade`: contra el cielo índigo, el berenjena anterior se leía
+como una mancha morada (D-092). Las etiquetas pequeñas («Volver a empezar»,
+silencio, pausa y pista del ramo) todavía usan `Shade`.
+La versión anterior (berenjena `rgba(46,36,71,.55)`) está en D-019 y D-087. En
+pantalla manda la medición sobre la captura (p5 ≥ 4.5).
 
 ## 4. Recetas de flores
 

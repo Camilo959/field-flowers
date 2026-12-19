@@ -1967,8 +1967,8 @@ colores nuevos.
     `textScrim`.
 - **No** cambian las etiquetas pequeñas (pista del ramo, «Volver a empezar»,
   silencio y pausa): siguen en `--c-shade`, fuera del alcance y sin medir.
-- `ART_DIRECTION.md` §3, §3a y §3b siguen mostrando el scrim viejo. No se tocó
-  sin permiso del autor (CLAUDE.md): queda pendiente actualizarlo.
+- `ART_DIRECTION.md` §3 y §3b ya muestran el scrim azul noche y las cifras de
+  esta tabla. Se actualizó con permiso del autor el 2026-12-19.
 
 **Contraste** (texto marfil frente al fondo real; producción; métodos de D-070,
 D-087 y D-088). No hizo falta ninguna ronda: con 0.65 todo pasa a la primera y
