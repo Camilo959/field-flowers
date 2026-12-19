@@ -2030,6 +2030,161 @@ Hoja: `pulido3-carga` (capullo → abriéndose → abierta, 390 y reduced-motion
 300 ms con `prefers-reduced-motion`. `--c-veil` ya no se usa y se borra.
 Hoja: `pulido3-velo-tira` (antes y después, del clic a la intro).
 
+## 2026-12-19 · Pulido 4 (después de `pulido-3`)
+
+Mismo método que Pulido 1–3: producción en la copia aislada (D-034), con el
+`npm run dev` del autor abierto en `:3000` sin tocar. El scratch de las
+sesiones anteriores se había borrado: se rehízo la copia (`git clone` local +
+`npm ci`) y un driver CDP propio en Node (WebSocket nativo, sin dependencias),
+Chrome headless con GPU real (ANGLE D3D11). Base = build de `pulido-3` en
+`:3319`, nuevo en `:3318`; las rondas visuales, con `next dev` en la copia.
+Hojas en `docs/captures/pulido4/`. El autor autorizó añadir la configuración
+de los pájaros a `journey.config.ts`.
+
+### D-095 · Pájaros lejanos
+
+Siluetas de postal: bandadas pequeñas que cruzan el cielo de vez en cuando.
+
+**Contrato y config.** `BirdsConfig` y `BirdFlock` en `types/journey.ts`;
+`journey.birds` en la config: bandadas (pájaros, tiers, acimut de entrada y
+salida, elevación, distancia, segundos de cruce, `finale`), `firstSec`,
+`gapSec`, envergadura, separación, aleteos por segundo, `fogInShade`,
+`aerial`, `opacity` y los factores de `prefers-reduced-motion`. **Sin colores
+propios.** `validateConfig` exige ≤ 3 bandadas, 3–7 pájaros por bandada,
+distancia < 150 m (delante de las montañas), como mucho una `finale` y
+< 100 triángulos en cada tier.
+
+| Bandada | Pájaros | Tiers | Acimut | Elevación | Distancia | Cruce |
+|---|---|---|---|---|---|---|
+| 1 | 4 | high, medium, low | −55° → 45° (der. → izq.) | 12° | 115 m | 42 s |
+| 2 | 7 | high | 55° → −25° (izq. → der.) | 16° | 100 m | 44 s |
+| 3 (`finale`) | 4 | high, medium | −36° → −16° (a la derecha) | 8° | 120 m | 36 s |
+
+Acimut desde el rumbo del camino (−Z), positivo a la izquierda, como el sol.
+
+**Geometría** (`engine/birds.ts`, TS puro). Cada pájaro es una «V» de **2
+triángulos**: un cuerpo mínimo (dos vértices, arriba y abajo) y una punta por
+ala. Todos van en **un `InstancedMesh`** (1 draw call), sin sombras y con
+`frustumCulled = false`. Atributos por instancia: bandada, semilla de fase,
+retraso dentro del grupo (0–1.2 s) y escala (±15 %), más el desfase en la
+formación (V suelta). Todo sale de `mulberry32` con semilla fija.
+
+**Horario.** `scheduleFlocks` encadena las bandadas del tier: primer cruce a
+los 5 s, después cruce, hueco de 24 s, cruce… y el ciclo se repite. **Nunca
+cruzan dos a la vez.** El ciclo dura 199 s en high, 131 s en medium y 71 s en
+low. Hay alguna bandada en su arco ~60 % del tiempo, y menos en pantalla,
+porque los arcos salen del encuadre. Con el primer hueco de 8 s salía ~80 %:
+demasiado para «de vez en cuando».
+
+**Vuelo** (`engine/shading/birds.ts`, `ShaderMaterial` pequeño). Todo en el
+vertex shader con `uWindTime`, el reloj del viento, que corre con el delta
+real: **en pausa siguen volando** (regla 7).
+
+- Trayectoria: un arco a distancia fija alrededor de la cámara, con el rumbo
+  que serpentea un poco y la altura que ondula. El ancla sigue a la cámara en
+  XZ (× 0.95, como las montañas): al caminar no se acercan.
+- Bandada suelta, sin boids: cada pájaro se mece en su sitio, con su propio
+  retraso.
+- **Aleteo y planeo**: una compuerta lenta por pájaro alterna ráfagas de
+  aleteo (~3 Hz, con fase propia) con tramos de planeo (alas quietas con un
+  diedro leve). Encima, un alabeo suave.
+- El plano del pájaro **mira a la cámara** (en horizontal): siempre se lee la
+  «V» (ronda 3, ver D-096).
+
+**Color.** Silueta = `shadowTint` vivo con un 25 % de `fog`: cálida, nunca
+negra, sin hex nuevos. La **perspectiva aérea es la opacidad**:
+`1 − exp(−fogDensity · distancia · 0.16)`. El material es transparente y se
+mezcla con lo que tiene detrás (cielo, nubes, bruma o montaña). Así los
+lejanos y los del final, con más niebla, se ven más tenues, y las
+transiciones de capítulo se heredan de la atmósfera viva. La niebla de three
+no sirve: a 100 m ya es total (como en las montañas, D-084). Se dibujan con
+prueba de profundidad y sin escribirla, `renderOrder` 5 (antes del polen y
+del mensaje).
+
+**Zonas prohibidas.**
+
+- **Título y mensaje**: un cono alrededor de la dirección del texto (la misma
+  del claro de nubes, D-083), limpio hasta 16° y fundido hasta 24°. Basta
+  para el título (~14° de semiancho) y el mensaje. Pesa 1 en
+  `intro`/`hand`/`handoff`/`bouquet` y 0 caminando, cuando no hay texto (con
+  `damp`). Ahí los pájaros se apagan, no se desvían.
+- **Ramo**: en `handoff`/`bouquet` solo sigue la bandada `finale`, baja y a
+  la derecha, lejos del sol y del mensaje. Las demás se funden. En vertical
+  (390 × 844) cae fuera del encuadre: **en el ramo vertical no hay pájaros**,
+  así que nunca pasan por detrás de las frases. En apaisado las frases van
+  bajo el horizonte.
+
+**Tiers.** high: 3 bandadas, 15 pájaros, 30 triángulos. medium: bandadas 1 y
+3, 8 pájaros, 16 triángulos. low: solo la 1, 4 pájaros, 8 triángulos. Es la
+que cruza por el centro: con la de la derecha, en un teléfono en vertical
+nunca se veía un pájaro.
+
+**`prefers-reduced-motion` (decisión).** Los pájaros se quedan, pero cruzan
+a 0.6× (los cruces duran 1/0.6) y aletean a 0.4×. El cielo sigue vivo sin
+movimiento rápido; quitarlos no aporta accesibilidad, porque ya son lentos y
+pequeños. El alabeo y el bamboleo no cambian: son de 0.5–0.9 rad/s.
+
+**Debug.** `?debug&birds=k` o `?debug&birds=k:u`: la bandada `k` del tier
+empieza a cruzar a los 2 s, o se coloca en la fracción `u` de su cruce. Se
+aplica cuando el render ya va fluido (30 frames seguidos de < 50 ms), después
+de precompilar. Sin `debug` no hace nada.
+
+**`dispose()`.** Geometría y material con `useDisposeOnChange` dentro del
+Canvas (regla 9).
+
+### D-096 · Rondas y medición
+
+**Rondas** (hojas `pulido4-rondas`, `pulido4-capitulos`, `pulido4-vertical`
+y `pulido4-tira`).
+
+1. **R1**: envergadura 1.1 m y bruma 0.23. A 115 m medían ~5 px y se leían
+   como polvo, no como pájaros.
+2. **R2**: envergadura 2 m y bruma 0.16. Ya se leía una bandada, pero vista
+   de perfil (cruzan de lado) las alas alzadas parecían velitas
+   triangulares. Además cruzaban a ~2.5°/s, poco «despacio».
+3. **R3**: el plano del pájaro mira a la cámara: «\/» al batir, «‿» al
+   planear, con alabeo propio. Cruces de 30–32 s a 42–44 s.
+4. **Final**: la bandada `finale` no se veía. A 11° y 135 m la silueta
+   ciruela se perdía en el violeta del final (alfa ~0.47), y su arco salía
+   del encuadre (la cámara del final mira ~6° a la izquierda, el borde
+   derecho está a −34°). Ahora va de −36° a −16°, a 8° y 120 m: tenue,
+   sobre las crestas de la derecha y lejos del mensaje.
+5. **Vertical**: en low volaba solo la bandada de la derecha, que en un
+   teléfono en vertical nunca entra en cuadro. Low pasa a la bandada que
+   cruza por el centro.
+6. **Zona del texto**: el cono de 22° + 12° (el de las nubes) vaciaba medio
+   cielo del final. Baja a 16° + 8°, que sigue cubriendo el título y el
+   mensaje.
+
+**Coste por punto** (panel de `?debug`, producción, mismo encuadre que la
+base): **+1 draw call** y +30 triángulos en high, +16 en medium y +8 en low
+en todos los puntos (cap. 1, cap. 2, final). Más 1 geometría. Los
+triángulos no dependen de que se vean: la malla siempre se envía, y fuera
+de su cruce cada pájaro se colapsa a un punto.
+
+**A/B del recorrido completo.** Un ciclo con 60 s de reposo entre corridas,
+base y nuevo alternados, sin capturas (método de D-087). Se midió con
+`gapSec` 8: el hueco solo cambia el horario, no lo que se dibuja.
+
+| Tier | Vista | Draw calls máx. | Triángulos máx. | FPS caminando, base (mediana / p5) | FPS caminando, nuevo |
+|---|---|---|---|---|---|
+| high | escritorio | 78 → 79 | 299.6k → 299.6k | 60 / 60, 56 / 55 y 60 / 60 | 60 / 55 y 60 / 60 |
+| medium | escritorio | 70 → 71 | 128.0k → 128.0k | 60 / 60 | 60 / 60 |
+| medium | móvil, CPU × 4 | 64 → 65 | 119.6k → 120.2k | 56 / 48 | 57 / 50 |
+| low | escritorio | 57 → 58 | 95.4k → 95.5k | 60 / 60 | 60 / 60 |
+
+- **high**: la primera pareja dio 60 / 55 frente a 60 / 60. Se repitió en
+  orden inverso, y la base también dio 56 / 55 en una corrida y el nuevo,
+  60 / 60. Es ruido, el estrangulamiento de esta máquina (D-077), no un
+  coste fijo.
+- **3 ciclos** («Volver a empezar», low): `geo / tex` 37 / 2 en los tres,
+  estable; 36 / 2 en la base (+1, la geometría de los pájaros). El tercer
+  ciclo bajó a 56 / 56: es el estrangulamiento de corridas largas, ya visto
+  en H9.
+- **Final**: high 47 / 99.2k, medium 44 / 61.5k, medium móvil 45 / 72.4k y
+  low 32 / 54.8k. La variación de ±2.4k de una corrida a otra aparece en
+  base y nuevo por igual: es el mar plano según dónde para la cámara.
+
 ---
 
 ## Pendiente de decisión

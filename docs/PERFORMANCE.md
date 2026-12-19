@@ -29,6 +29,7 @@ Regla: si `?debug` reporta números fuera de esta tabla, el hito no está hecho.
 | Mano (guante) | ≤ 3000 |
 | Montañas (3 capas, 1 malla, sin sombra; Pulido 1, D-084) | 1152 |
 | Sol, rayos y nubes (en el shader del cielo, D-083) | 0 |
+| Pájaro (Pulido 4, D-095); todos en 1 `InstancedMesh`, < 100 en total | 2 |
 
 Estos presupuestos son **por instancia**, no por campo. Un campo de 700 margaritas
 a 120 triángulos son 84k triángulos de geometría, pero solo los que caen dentro
@@ -161,3 +162,27 @@ A/B alternada contra `pulido-1`, con 60 s de reposo entre corridas:
 - Las montañas más verdes (D-090) cuestan lo mismo: es la misma malla.
 - Las frases (D-088) son HTML. La primera cuesta una vez ~40 ms reales;
   las siguientes, nada medible.
+
+## Pulido 4 (D-095, D-096)
+
+Pájaros lejanos: **1 draw call**, 2 triángulos por pájaro, sin sombras. Todo el
+vuelo va en el vertex shader con el reloj del viento: 0 JS por pájaro.
+
+| Tier | Bandadas | Pájaros | Triángulos |
+|---|---|---|---|
+| high | 3 | 15 | 30 |
+| medium | 2 | 8 | 16 |
+| low | 1 | 4 | 8 |
+
+A/B alternada contra `pulido-3`, con 60 s de reposo entre corridas:
+
+| Tier | Vista | Draw calls máx. | Triángulos máx. | FPS caminando (mediana / p5), antes → después |
+|---|---|---|---|---|
+| high | escritorio | 78 → 79 | 299.6k → 299.6k | 60 / 55–60 → 60 / 55–60 (2–3 corridas, ruido) |
+| medium | escritorio | 70 → 71 | 128.0k → 128.0k | 60 / 60 → 60 / 60 |
+| medium | móvil, CPU × 4 | 64 → 65 | 119.6k → 120.2k | 56 / 48 → 57 / 50 |
+| low | escritorio | 57 → 58 | 95.4k → 95.5k | 60 / 60 → 60 / 60 |
+
+- Por punto, el mismo encuadre: exactamente +1 draw call y +30 / +16 / +8
+  triángulos.
+- 3 ciclos sin fugas: `geo / tex` 37 / 2 estable (+1 geometría frente a la base).

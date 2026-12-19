@@ -78,7 +78,7 @@ Escritorio: 60 FPS, <120 draw calls, <400k triángulos, sombras 2048, `pixelRati
 Móvil: ≥30 FPS, <80 draw calls, <150k triángulos, sombras 1024, `pixelRatio` ≤1.5,
 sin post-proceso, ≤150 partículas.
 Triángulos por flor: girasol ≤250, margarita ≤120, tulipán ≤120; tarjeta plana lejana ≤4
-(D-089); flores héroe ≤1500; mano ≤3000. Multiplicador de cantidad: high 1.0 / medium 0.5 / low 0.35
+(D-089); flores héroe ≤1500; mano ≤3000; pájaros 2 cada uno, <100 en total y 1 draw call (D-095). Multiplicador de cantidad: high 1.0 / medium 0.5 / low 0.35
 (medium sin sombras de flores de campo, D-077).
 
 ## Flujo de trabajo
