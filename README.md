@@ -11,9 +11,12 @@ flores de los tres campos, y en el cielo aparece un mensaje. El ramo se puede
 tocar, oler (mantener presionado) y girar (arrastrar).
 
 Es un regalo privado: una sola persona, sin cuentas ni backend, y nada se
-indexa (`noindex` en metadatos, `robots.txt` y cabecera `X-Robots-Tag`).
+indexa (`noindex` en metadatos, `robots.txt` y cabecera `X-Robots-Tag`). Los
+bots de vista previa (WhatsApp, Telegram, X, Facebook…) sí pueden leer la
+imagen y el título al compartir el enlace (D-086).
 
-**Estado:** terminado (H0–H10). Producción: _URL de Vercel_.
+**Estado:** terminado (H0–H10) + Pulido 1 (cielo, sol, nubes, montañas y
+vista previa; D-082…D-087). Producción: _URL de Vercel_.
 
 ## Correrlo en local
 

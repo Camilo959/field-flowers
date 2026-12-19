@@ -37,10 +37,10 @@ escribirlos en un componente.
 
 | Nombre | Hex | Rol (token) | Por qué |
 |---|---|---|---|
-| Dusk | `#4A4074` | `skyTop` (rampa) | Ciruela profundo aclarado: atardecer sin ser morado genérico |
-| Ember | `#F0A058` | `skyHorizon` (rampa) | Melocotón quemado; complementario exacto del verde oliva |
+| Dusk | `#2E4B93` | `skyTop` (rampa) | Índigo profundo: el cielo alto de las refs. 4/5; contra el naranja da la doble temperatura sin pasar por malva (D-082) |
+| Ember | `#FB9D47` | `skyHorizon` (rampa) | Naranja-dorado intenso; complementario del verde oliva y del índigo (D-082) |
 | Butter | `#FFC82E` | `sun` + familia pétalo | Sol y flor comparten tinte = unidad mundo-flor |
-| Haze | `#F6C79E` | `fog` (rampa) | Niebla cálida que funde el diorama; aclara sin blanquear |
+| Haze | `#F3BB86` | `fog` (rampa) | Niebla dorada que funde el diorama; aclara sin blanquear ni rosar (D-082) |
 | Olive | `#7E9648` | `ground` (rampa) | Contrasta con el pétalo por **luminosidad**, no por saturación |
 | Sand | `#DDB07D` | `path` (rampa) | Camino legible entre oliva y niebla; oscurece en el final |
 | Shade | `#2E2447` | `shadowTint` + scrim | Sombra ciruela fría, **nunca `#000`**: doble temperatura en cada frame |
@@ -58,9 +58,10 @@ Derivados de flor y guante. No cuentan como base, son tintes de los anteriores:
 | scrim de texto | `rgba(46,36,71,.55)` | Shade al 55% |
 
 **Por qué no es genérico:** (1) sombras ciruela frías contra luz ámbar — doble
-temperatura en cada frame; (2) cielo procedural de 2 paradas y niebla densa en
-vez de degradado morado con estrellas; (3) un único amarillo compartido
-sol-flor; (4) hoja oscura sobre suelo claro: profundidad por valor.
+temperatura en cada frame; (2) cielo procedural de 3 paradas (horizonte → banda de
+sol → índigo, mezcladas en lineal) y niebla densa en vez de degradado morado con
+estrellas; (3) un único amarillo compartido sol-flor; (4) hoja oscura sobre suelo
+claro: profundidad por valor.
 
 ### 3a. Rampa de atmósfera
 
@@ -69,8 +70,10 @@ transición de 3 s interpola linealmente sin salto perceptible.
 
 | | cap. 1 | cap. 2 | cap. 3 | finale |
 |---|---|---|---|---|
-| `skyTop` | `#5B4D88` | `#554A82` | `#484074` | `#3D3357` |
-| `skyHorizon` | `#F7B267` | `#F6A76B` | `#EE9253` | `#E8824F` |
+| `skyTop` | `#30509A` | `#2E4B93` | `#2A4487` | `#24306A` |
+| `skyHorizon` | `#FDA74A` | `#FB9D47` | `#F58C40` | `#EE7A3E` |
+| `sun` | `#FFD45E` | `#FFD05E` | `#FFC95C` | `#FFC56A` |
+| `fog` | `#F6C58E` | `#F3BB86` | `#ECA87A` | `#D99A7E` |
 | `fogDensity` | 0.016 | 0.018 | 0.022 | 0.030 |
 | `sunIntensity` | 2.6 | 2.4 | 2.0 | 1.35 |
 
@@ -81,15 +84,17 @@ contra el suelo.
 
 | Texto | Fondo | Ratio |
 |---|---|---|
-| `#FFFBF0` sobre scrim `rgba(46,36,71,.55)` | `skyHorizon` cap. 1 | 5.08 |
-| `#FFFBF0` sobre scrim | `skyHorizon` finale | 6.47 |
+| `#FFFBF0` sobre scrim `rgba(46,36,71,.55)` | `skyHorizon` cap. 1 | 5.31 |
+| `#FFFBF0` sobre scrim | `skyHorizon` finale | 6.62 |
 | `#FFFBF0` sobre scrim | `ground` cap. 1 | 7.22 |
 | `#FFFBF0` sobre scrim | `ground` finale | 8.83 |
-| `#FFFBF0` directo | `skyTop` finale | 11.22 |
+| `#FFFBF0` directo | `skyTop` finale | 11.91 |
 
 Regla: **el texto va en marfil, nunca oscuro.** El scrim es elíptico, solo tras
 el texto, difuminado, sin caja ni bordes. `text-shadow` suave en `Shade`.
-Cifras recalculadas sobre la propuesta, ver `docs/DECISIONS.md` (D-019).
+Cifras recalculadas sobre la propuesta, ver `docs/DECISIONS.md` (D-019); las de
+`skyHorizon`/`skyTop`, con los tokens de Pulido 1 (D-082). En pantalla manda la
+medición sobre la captura (p5 ≥ 4.5).
 
 ## 4. Recetas de flores
 

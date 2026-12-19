@@ -26,6 +26,8 @@ Regla: si `?debug` reporta números fuera de esta tabla, el hito no está hecho.
 | Terreno (1 malla, sin sombra) | ~15k |
 | Flor héroe del ramo | ≤ 1500 |
 | Mano (guante) | ≤ 3000 |
+| Montañas (3 capas, 1 malla, sin sombra; Pulido 1, D-084) | 1152 |
+| Sol, rayos y nubes (en el shader del cielo, D-083) | 0 |
 
 Estos presupuestos son **por instancia**, no por campo. Un campo de 700 margaritas
 a 120 triángulos son 84k triángulos de geometría, pero solo los que caen dentro
@@ -106,3 +108,22 @@ a 390 × 844 táctil, con la CPU limitada × 4.
   medium se da en corridas de un ciclo con reposo (D-077).
 - En `medium` las flores de campo no proyectan sombra. La proyectan el guante
   y la flor plantada.
+
+## Pulido 1 (D-083, D-084, D-087)
+
+Mismo método que H9, con A/B alternada contra `hito-10` y 60 s de reposo
+entre corridas.
+
+| Tier | Vista | Draw calls máx. | Triángulos máx. | FPS caminando (mediana / p5), antes → después |
+|---|---|---|---|---|
+| high | escritorio | 70 | 393.9k | 60 / 54 → 60 / 56–60 |
+| medium | escritorio | 62 | 137.9k | 60 / 58 → 60 / 60 |
+| medium | móvil, CPU × 4 | 56 | 132.8k | 60 / 46 → 58 / 48 |
+| low | escritorio | 49 | 102.3k | 60 / 60 → 60 / 60 |
+
+- Las montañas cuestan +1 draw call y +1152 triángulos; el sol, los rayos y
+  las nubes, 0 (van en el shader del cielo). En low, las nubes usan 2 octavas.
+- **El cielo se dibuja después de lo opaco**, a profundidad 1
+  (`gl_Position.xyww`) y con prueba de profundidad. Así su shader no corre
+  bajo el terreno. Sin esto, high bajaba a 48–54 / 34–47.
+- Final (máximo de la etapa): high 91.6k y low 48.6k triángulos.

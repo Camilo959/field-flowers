@@ -1455,6 +1455,241 @@ final además es rosado frente a un horizonte naranja.
   resultados. `.claude/settings.local.json` queda en `.gitignore`, igual que
   `.env*` y `.vercel`. La copia aislada vive fuera del repo.
 
+## 2026-12-18 · Pulido 1 (después de `hito-10`)
+
+**Antes de empezar.** El tag `hito-10` no existía: el último era `hito-8`.
+Con el OK del autor se creó a posteriori, anotado, sobre `e071bbc`.
+
+Método de toda la sesión: producción en la copia aislada (D-034). Base =
+build de `hito-10` en `:3319`, nuevo en `:3318`, Chrome headless con GPU real.
+Hojas en `docs/captures/pulido1/`: referencias 3/4/5 arriba, antes/después
+abajo.
+
+### D-082 · Cielo: tokens índigo/naranja y gradiente de 3 paradas en lineal
+
+**Problema.** El cielo alto tiraba a lila o malva, y las refs. 4/5 piden un
+horizonte naranja-dorado intenso que sube a azul profundo. Había dos causas:
+
+- `skyTop` era ciruela (`#5B4D88` … `#3D3357`);
+- el gradiente de 2 paradas mezclaba `skyHorizon → skyTop` en sRGB. Naranja ↔
+  azul en sRGB pasa por un gris-malva.
+
+**Tokens** (solo los de la rampa; sin colores base nuevos, la paleta sigue en
+6 + `shadowTint`):
+
+| | `skyTop` | `skyHorizon` | `sun` | `fog` |
+|---|---|---|---|---|
+| cap. 1 | `#5B4D88` → `#30509A` | `#F7B267` → `#FDA74A` | `#FFD666` → `#FFD45E` | `#F4C7A1` → `#F6C58E` |
+| cap. 2 | `#554A82` → `#2E4B93` | `#F6A76B` → `#FB9D47` | `#FFD166` → `#FFD05E` | `#F1BE97` → `#F3BB86` |
+| cap. 3 | `#484074` → `#2A4487` | `#EE9253` → `#F58C40` | `#FFCB66` → `#FFC95C` | `#E6AC85` → `#ECA87A` |
+| final | `#3D3357` → `#24306A` | `#E8824F` → `#EE7A3E` | `#FFC978` → `#FFC56A` | `#C99A95` → `#D99A7E` |
+
+- Sin cambios: `ground`, `path`, `shadowTint` (base del scrim, así que el
+  contraste del texto no depende de esto), densidades e intensidades.
+- `theme-color` (D-081) sigue siendo `skyTop` del capítulo 1, y cambia solo.
+
+**Gradiente** (`engine/shading/sky.ts`). Tres paradas: horizonte → banda de
+sol (`skyHorizon` mezclado con `sun` al 65 %) a 0.06 de altura → `skyTop`
+a 0.42.
+
+- Se mezcla en **lineal** y se pasa a sRGB con la OETF exacta. La bruma y la
+  niebla siguen en sRGB (D-046).
+- `skyGradientAt` replica la curva en CPU. `deriveHorizonFog` la usa, así que
+  el invariante sin línea en el horizonte (D-046/D-079) se mantiene.
+- **En el final**, dos paradas se derivan de `fogDensity` (0.022 → 0.030, sin
+  campo nuevo en el contrato): la banda pierde oro (`bandSun × 0.4`) y el azul
+  baja (`top − 0.14`). Sin esto, el mensaje perdía contraste (ver D-087).
+
+**2D.** `LoadingSky` y `WorldFallback` usaban `from-(--c-sky-top) to-(--c-sky-horizon)`,
+que en CSS también mezcla en sRGB. Pasan a una utilidad `bg-ff-sky`
+(`globals.css`, `linear-gradient(in srgb-linear …)`) con la misma banda,
+para que la carga no salte al abrir el 3D.
+
+`ART_DIRECTION.md` §3, §3a y §3b actualizados: solo las filas de estos
+tokens y los ratios recalculados, que suben (por ejemplo, el scrim sobre
+`skyHorizon` del cap. 1 pasa de 5.08 a 5.31).
+
+### D-083 · Sol, rayos y nubes en el shader del cielo
+
+Todo dentro del shader del cielo: **0 triángulos y 0 draw calls** nuevos, y
+nada de post-proceso.
+
+- **Sol**: disco de 2.2° (antes 1.5°) con borde suave de 0.35°, núcleo casi
+  blanco y anillo cálido. La corona baja de radio (6°), y hay un halo cálido
+  ancho (`sun → skyHorizon`) en mezcla *screen*.
+- **Rayos** (`RAYS_GLSL`, compartido con las montañas): ruido sobre el
+  ángulo alrededor del sol, con más peso hacia abajo y desvanecido por la
+  distancia. Escalan con `uSunGlow`, que ya sigue a `sunIntensity`, así que
+  en el final bajan solos. Cruzan sobre las crestas, como en la ref. 4.
+- **Nubes**: proyección a un plano de cielo, más fbm de valor con umbral y
+  manchas grandes que dejan claros. Se iluminan desde abajo
+  (`sun → skyHorizon`, blanqueado) y el cuerpo va hacia `skyTop` +
+  `shadowTint` + niebla.
+  - **No compiten con el mensaje.** Hay un claro **fijo** de 20° (con un
+    borde de 12°) en la dirección del texto: el rumbo del camino, de la
+    tangente inicial a la final, a 17° de elevación (`MESSAGE_ELEVATION_DEG`,
+    ahora exportado desde `SkyMessage`). La cobertura baja un 40 % en el
+    final.
+  - **Por tier**: 3 octavas (`FF_CLOUD_OCTAVES`) en high y medium, 2 en low.
+- **Hash.** `fract(sin(dot(p, k)) × 43758)` daba celdas cuadradas, con bordes
+  rectos, en ANGLE/D3D11: el compilador reordena el `sin` y pierde precisión
+  entre celdas. Se cambia por el hash sin seno de Dave Hoskins.
+
+### D-084 · Montañas: 3 capas low-poly con perspectiva aérea
+
+`engine/mountains.ts` (TS puro) y `experience/Mountains.tsx`.
+
+- **Geometría**: 3 anillos de radio 150, 172 y 194 m, 96 segmentos, 3 filas
+  (base, media y cresta). En total, **1 malla, 1 draw call y 1152
+  triángulos**, sin sombras y `frustumCulled = false`.
+  - Picos con semilla: alterna alto/bajo con un 70 % de sesgo, más una
+    ondulación ancha (`lump`).
+  - Ni zigzag regular (primera prueba) ni mesetas (segunda).
+- **Valle** a 12° de acimut hacia donde va el camino. La escotadura es más
+  estrecha cuanto más lejos está la capa (30°, 19° y 11°), para que la del
+  fondo asome por el hueco, como en las refs. 3/4.
+- **Parallax**: cada capa sigue a la cámara en XZ (0.86, 0.92 y 0.97) en el
+  vertex shader, con un atributo de capa.
+- **Material** (`ShaderMaterial`, en sRGB como el cielo, `fog: false`):
+  - normal de faceta por derivadas;
+  - la capa cercana sale de `shadowTint → ground → skyTop`;
+  - las lejanas van hacia la niebla del horizonte y `skyTop` (perspectiva
+    aérea, que crece con `fogDensity`);
+  - **bruma de valle** por ángulo de elevación, para que la base se funda con
+    las colinas de niebla total sin línea dura;
+  - borde iluminado en la cresta y los mismos rayos del cielo.
+- Todo el color sale de la atmósfera viva: las transiciones y el final no
+  necesitan nada propio.
+
+### D-085 · Flores: amarillo más vivo y contraluz en el borde del pétalo
+
+Solo en los materiales translúcidos (`engine/shading/worldShading.ts`, clave
+`ff-world-4`).
+
+- `ffPetal(c)`: un peso por color que es 1 en amarillo-naranja saturado y 0
+  en verdes (hojas, briznas) y blancos (margaritas).
+- **Luz directa blanqueada** sobre el pétalo (`PETAL_WHITEN` 0.5), hacia su
+  luminancia. El sol ámbar ya no tiñe el amarillo de ocre.
+- **Transmisión** × (1 + 1.6·pétalo) y **borde a contraluz**
+  `(1 − |n·v|)³ × toward² × 1.4`. Las caras vistas de canto, con el sol
+  detrás, brillan (ref. 5).
+- **`FILL_LOOK`** (`engine/atmosphere.ts`): `shadowMix` 0.3 → 0.4 y
+  `skyWhiten` 0.55 → 0.62. Con el `skyTop` azul, la luz de relleno volvía
+  oliva la cara en sombra del pétalo.
+- **Guardas**:
+  - no se toca el tinte de sombra de los translúcidos (D-055, los tulipanes
+    salmón);
+  - solo se suma luz, así que no vuelven las flores negras de H4.
+- **Cuentagotas**:
+  - girasol medio del cap. 1: (206,159,90) H 35° S 0.54 → (224,178,86) H 40°
+    S 0.69;
+  - tulipán cercano del cap. 3: L 0.31 → 0.38, tono 36–37°, no salmón.
+
+### D-086 · Vista previa al compartir
+
+- **Imagen**: `src/app/opengraph-image.jpg` y `twitter-image.jpg`
+  (convención de archivos de Next, que no admite WebP), más `.alt.txt`.
+  - 1200 × 630, JPG calidad 86, **103 KB**.
+  - Es una captura real de la intro del build final en high, a `dpr` 2 y
+    reducida con Lanczos: atardecer, girasoles y el guante esperando, sin ramo
+    ni mensaje.
+  - El título es el de la intro (Fraunces, con su scrim), con el texto
+    cambiado a «Para Yuli» solo para la captura.
+- **`layout.tsx`**:
+  - `openGraph` (título, descripción, `website`, `es_ES`) y `twitter`
+    (`summary_large_image`);
+  - la descripción es la de siempre, extraída a una constante;
+  - `metadataBase = https://${VERCEL_PROJECT_PRODUCTION_URL}`, la variable de
+    sistema que Vercel pone en el build. El respaldo es `localhost:3000`. No
+    hay URL fija ni variable que configurar.
+- **`robots.ts`**: `Allow: /` para Twitterbot, facebookexternalhit, WhatsApp,
+  TelegramBot, Slackbot, Discordbot y LinkedInBot; `Disallow: /` para el
+  resto.
+  - Sin esto, los bots que respetan robots no leen las meta tags.
+  - El `noindex` (meta y `X-Robots-Tag`, D-081) no cambia, así que sigue sin
+    indexarse.
+- **Comprobado en `next start`** (con `VERCEL_PROJECT_PRODUCTION_URL` de
+  prueba):
+  - `og:image` y `twitter:image` absolutas, 1200 × 630, con su alt;
+  - las dos imágenes dan 200 `image/jpeg`.
+  - **Pendiente**: verificarlo en la URL de producción cuando exista el
+    despliegue.
+
+### D-087 · Rondas, contraste y medición
+
+**Ronda 1 (estructura).** Tokens, gradiente, sol, rayos, nubes y montañas.
+Lo que se vio, y cómo se corrigió:
+
+- El cielo salía todo naranja (`top` 0.72 → 0.42).
+- El disco se leía como anillo: núcleo más blanco y corona más pequeña.
+- Las nubes no se veían: la máscara de claros tapaba el centro, así que se
+  ensancharon las manchas. Además tenían bordes rectos, por el hash (D-083).
+- Las montañas eran losas con una base dura: más segmentos y bruma de valle.
+- Un error de plantilla dejaba la bruma al máximo (`max(valley, 1)`).
+
+**Ronda 2 (equilibrio).**
+
+- Flores (D-085) y `FILL_LOOK`.
+- Nubes en estrías más pequeñas.
+- Variación de crestas.
+- `bg-ff-sky` en la carga.
+- El tramo medio aún tiraba a púrpura: `skyTop` más azul y `bandSun` de
+  0.45 a 0.65.
+
+**Ronda 3 (legibilidad).** El cielo más claro y con nubes bajó el contraste
+del texto:
+
+| Texto (p5 de la caja) | Base `hito-10` | Ronda 2 | Final |
+|---|---|---|---|
+| Título de la intro, high | 4.75 | 3.96 | **4.60** |
+| Título de la intro, low 390 | 3.56 | 3.28 | **4.64** |
+| Mensaje del final, high | 4.62 | 3.73 | **6.13** |
+| Mensaje del final, low 390 | 5.16 | 4.22 | **7.27** |
+
+- El claro de nubes pasa a ser fijo hacia el texto, de 20°.
+- Las paradas del final se derivan de `fogDensity` (D-082).
+- Se corrigieron las mesetas de las crestas.
+- La intro a 390 ya fallaba en la base (3.56) y ahora pasa.
+
+**Transiciones.** Tiras en tiempo real (cap. 1→2→3, y cap. 3 → entrega →
+ramo) sin saltos: todo sale de `live` (`dampLiveAtmosphere`). Hoja:
+`pulido1-transicion`.
+
+**Medición.** Por punto (panel de `?debug`), las montañas suman exactamente
++1 draw call y +1152 triángulos; cielo, nubes y rayos, 0. Corrida A/B de
+un ciclo con reposo, alternando base y nuevo:
+
+| Tier | Vista | Draw calls máx. | Triángulos máx. | FPS caminando, base (mediana / p5) | FPS caminando, nuevo |
+|---|---|---|---|---|---|
+| high | escritorio | 69 → 70 | 392.7k → 393.9k | 60 / 54 | 60 / 56 y 60 / 60 (dos corridas) |
+| medium | escritorio | 61 → 62 | 136.7k → 137.9k | 60 / 58 | 60 / 60 |
+| medium | móvil, CPU × 4 | 55 → 56 | 131.6k → 132.8k | 60 / 46 | 58 / 48 |
+| low | escritorio | 48 → 49 | 101.1k → 102.3k | 60 / 60 | 60 / 60 |
+
+- **Early-Z en el cielo** (encontrado en esta medición). La primera A/B dio
+  high 54 / 47 y 48 / 34 frente a 60 / 51 de la base. El cielo se dibujaba
+  **primero** y sin prueba de profundidad (`renderOrder −1000`,
+  `depthTest: false`). Su shader, ahora con nubes y rayos, corría en todos los
+  píxeles, también en el ~55 % que luego tapa el terreno.
+  - El cielo pasa a dibujarse **después** de lo opaco (`renderOrder 1000`),
+    con profundidad 1 desde el vertex shader (`gl_Position.xyww`, la técnica
+    del skybox) y prueba de profundidad. Así el early-Z descarta los píxeles
+    tapados.
+  - Las montañas van con `renderOrder 900`: después del terreno y antes del
+    cielo.
+  - No se usó la distancia: la cúpula (200 m, 48 × 24) y la capa lejana
+    (194 m, hasta ~197 con el seguimiento) están demasiado cerca para fiarse de
+    ella.
+  - Visualmente es idéntico: diferencia por píxel < 2 % en los cinco puntos,
+    solo viento y polen; el ramo a 390 da 7.7 % por el balanceo.
+  - Lo transparente (polen, mensaje) no cambia: va en su propia pasada, al
+    final.
+- Corridas de un ciclo con 60 s de reposo entre cada una, alternando el
+  orden. Una primera tanda con solo 8 s de reposo cayó en el estrangulamiento
+  térmico de D-077: la base, en medium, dio p5 6, y no se usa.
+- El pico sigue en el capítulo 1: high 393.9k, al 98.5 % del tope. Low no
+  necesitó recortes aparte de las 2 octavas de nubes.
+
 ---
 
 ## Pendiente de decisión
