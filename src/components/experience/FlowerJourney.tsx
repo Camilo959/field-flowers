@@ -16,6 +16,7 @@ import { createTerrain } from "@/engine/terrain";
 import type { JourneyActions, JourneyRuntime } from "@/hooks/useJourney";
 import { debugHideMessageFill } from "@/engine/debugParams";
 import { AtmosphereDriver } from "./AtmosphereDriver";
+import { Birds } from "./Birds";
 import { Bouquet } from "./bouquet/Bouquet";
 import { MESSAGE_ELEVATION_DEG, SkyMessage, type MessageBox } from "./bouquet/SkyMessage";
 import { DebugProbe } from "./DebugProbe";
@@ -137,6 +138,16 @@ export default function FlowerJourney({ runtimeRef, actions, reducedMotion, debu
         clearDirection={world.textDirection}
       />
       <Mountains live={live} shading={shading} eyeHeight={journey.camera.eyeHeight} leaf={world.leaf} />
+      <Birds
+        runtimeRef={runtimeRef}
+        config={journey.birds}
+        tier={tier}
+        live={live}
+        wind={wind}
+        eyeHeight={journey.camera.eyeHeight}
+        reducedMotion={reducedMotion}
+        clearDirection={world.textDirection}
+      />
       <Lighting live={live} shadowMapSize={settings.shadowMapSize} lightDirection={JOURNEY_LIGHT_DIRECTION} shading={shading} />
       <Ground live={live} shading={shading} terrain={world.terrain} />
       <Path

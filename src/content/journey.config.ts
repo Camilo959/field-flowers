@@ -151,6 +151,25 @@ export const journey: JourneyConfig = {
     atmosphere: artAtmospheres.finale,
   },
 
+  // Pulido 4: siluetas de postal, lejos y de vez en cuando. Cruzan por turnos.
+  // Acimut desde el rumbo del camino: positivo = izquierda (donde está el sol).
+  birds: {
+    flocks: [
+      { count: 4, tiers: ["high", "medium", "low"], azimuthDeg: [-55, 45], elevationDeg: 12, distance: 115, crossSec: 42 },
+      { count: 7, tiers: ["high"], azimuthDeg: [55, -25], elevationDeg: 16, distance: 100, crossSec: 44 },
+      { count: 4, tiers: ["high", "medium"], azimuthDeg: [-36, -16], elevationDeg: 8, distance: 120, crossSec: 36, finale: true },
+    ],
+    firstSec: 5,
+    gapSec: 24,
+    wingspan: 2,
+    spacing: 2.4,
+    flapHz: 3,
+    fogInShade: 0.25,
+    aerial: 0.16,
+    opacity: 0.9,
+    reducedMotion: { speed: 0.6, flap: 0.4 },
+  },
+
   copy: {
     introTitle: "¿Me das la mano?",
     loadingLabel: "Cultivando flores…",

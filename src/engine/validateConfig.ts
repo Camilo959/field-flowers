@@ -1,3 +1,4 @@
+import { BIRD_TRIANGLE_BUDGET, birdTriangles, FLOCK_MAX_BIRDS, FLOCK_MIN_BIRDS, flocksForTier, MAX_FLOCKS } from "@/engine/birds";
 import { isKnownFlower } from "@/engine/flowers/registry";
 import type { JourneyConfig } from "@/types/journey";
 
@@ -92,6 +93,34 @@ export function validateConfig(config: JourneyConfig): void {
     if (text && seenPhrases.has(text)) problems.push(`${path}.text = "${text}" está repetida`);
     seenPhrases.add(text);
   });
+
+  // Pájaros (Pulido 4): bandadas pequeñas y el presupuesto de < 100 triángulos.
+  const birds = config.birds;
+  if (birds.flocks.length > MAX_FLOCKS) {
+    problems.push(`${at(".birds.flocks")} tiene ${birds.flocks.length} bandadas; el máximo es ${MAX_FLOCKS}`);
+  }
+  birds.flocks.forEach((flock, index) => {
+    const path = at(`.birds.flocks[${index}]`);
+    if (!(Number.isInteger(flock.count) && flock.count >= FLOCK_MIN_BIRDS && flock.count <= FLOCK_MAX_BIRDS)) {
+      problems.push(`${path}.count = ${flock.count} debe ser un entero entre ${FLOCK_MIN_BIRDS} y ${FLOCK_MAX_BIRDS}`);
+    }
+    if (!(flock.crossSec > 0)) problems.push(`${path}.crossSec = ${flock.crossSec} debe ser > 0`);
+    if (flock.azimuthDeg[0] === flock.azimuthDeg[1]) problems.push(`${path}.azimuthDeg no cruza: los dos extremos son iguales`);
+    if (!(flock.distance > 0 && flock.distance < 150)) {
+      problems.push(`${path}.distance = ${flock.distance} debe quedar entre 0 y 150 m (delante de las montañas)`);
+    }
+  });
+  if (birds.flocks.filter((flock) => flock.finale).length > 1) {
+    problems.push(`${at(".birds.flocks")}: como mucho una bandada con \`finale\``);
+  }
+  for (const tier of ["high", "medium", "low"] as const) {
+    const triangles = birdTriangles(flocksForTier(birds, tier));
+    if (triangles >= BIRD_TRIANGLE_BUDGET) {
+      problems.push(`${at(".birds")} en ${tier}: ${triangles} triángulos; el presupuesto es < ${BIRD_TRIANGLE_BUDGET}`);
+    }
+  }
+  if (!(birds.gapSec >= 0 && birds.firstSec >= 0)) problems.push(`${at(".birds")}: firstSec y gapSec deben ser ≥ 0`);
+  if (!(birds.opacity > 0 && birds.opacity <= 1)) problems.push(`${at(".birds.opacity")} = ${birds.opacity} debe estar en (0, 1]`);
 
   if (problems.length > 0) {
     throw new ConfigError(problems);

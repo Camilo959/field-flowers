@@ -39,3 +39,16 @@ export function debugHideMessageFill(search: string): boolean {
   const params = new URLSearchParams(search);
   return params.has("debug") && params.get("msg") === "bg";
 }
+
+/**
+ * `?debug&birds=k` o `?debug&birds=k:u` (Pulido 4): la bandada `k` aparece en
+ * la fracción `u` (0–1) de su cruce al cargar; sin `u`, empieza a cruzar a los
+ * 2 s. Para capturar y medir siempre con pájaros en cuadro. Sin `debug`, nada.
+ */
+export function debugBirds(search: string): { flock: number; at: number | null } | null {
+  const params = new URLSearchParams(search);
+  if (!params.has("debug")) return null;
+  const match = /^(\d)(?::(\d*\.?\d+))?$/.exec(params.get("birds") ?? "");
+  if (!match) return null;
+  return { flock: Number(match[1]), at: match[2] === undefined ? null : Math.min(1, Number(match[2])) };
+}

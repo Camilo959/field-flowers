@@ -44,6 +44,47 @@ export interface BouquetPhrase {
   emoji: string;
 }
 
+/**
+ * Una bandada lejana (Pulido 4). Cruza el cielo de `azimuthDeg[0]` a
+ * `azimuthDeg[1]` (grados desde −Z, el rumbo del camino, hacia −X: positivo =
+ * izquierda, como el sol), a esa elevación y distancia de la cámara.
+ */
+export interface BirdFlock {
+  /** Pájaros: 3–7. */
+  count: number;
+  /** En qué tiers vuela. */
+  tiers: QualityTier[];
+  azimuthDeg: [number, number];
+  elevationDeg: number;
+  /** Metros a la cámara: delante de las montañas (≥ 150 m) y lejos del campo. */
+  distance: number;
+  /** Segundos que tarda en cruzar (a velocidad normal). */
+  crossSec: number;
+  /** La única que sigue volando en la entrega y el ramo. */
+  finale?: boolean;
+}
+
+export interface BirdsConfig {
+  /** Como mucho 3. Cruzan por turnos, en este orden, nunca a la vez. */
+  flocks: BirdFlock[];
+  /** Cuándo empieza el primer cruce y el hueco entre un cruce y el siguiente (s). */
+  firstSec: number;
+  gapSec: number;
+  /** Envergadura (m) y separación en la formación (m). */
+  wingspan: number;
+  spacing: number;
+  /** Aleteos por segundo durante las ráfagas. */
+  flapHz: number;
+  /** Silueta: `shadowTint` mezclado con esta fracción de `fog` (cálida, nunca negra). */
+  fogInShade: number;
+  /** Perspectiva aérea: cuánto se funden con el cielo por metro × `fogDensity`. */
+  aerial: number;
+  /** Opacidad máxima de la silueta (0–1). */
+  opacity: number;
+  /** Con `prefers-reduced-motion`: factor de la velocidad de cruce y del aleteo. */
+  reducedMotion: { speed: number; flap: number };
+}
+
 export interface JourneyConfig {
   recipient: { name: string };
   path: { controlPoints: Vec3[] };
@@ -78,6 +119,8 @@ export interface JourneyConfig {
   } | null;
   chapters: Chapter[];
   finale: { atmosphere: Atmosphere };
+  /** Pájaros lejanos (Pulido 4). Sin colores propios: salen de la atmósfera. */
+  birds: BirdsConfig;
   copy: {
     introTitle: string;
     /** Línea de la pantalla de carga (Pulido 3), bajo la flor que se abre. */
