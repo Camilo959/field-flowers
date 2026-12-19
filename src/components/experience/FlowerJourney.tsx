@@ -84,11 +84,12 @@ export default function FlowerJourney({ runtimeRef, actions, reducedMotion, debu
     const stop = handoffDistance(path.length, journey.timing.walkSec);
     const center = end.clone().addScaledVector(tangent, stop + 1.5);
     const clearing: ExclusionCircle = { x: center.x, z: center.z, radius: CLEARING_RADIUS_M };
+    const leaf = new Color(artFlowers.leaf);
     const terrain = createTerrain({
       path,
       clearing,
       ground: new Color(reference.ground),
-      leaf: new Color(artFlowers.leaf),
+      leaf,
       dry: new Color(reference.path),
       regions: journey.chapters.map((chapter) => ({ range: chapter.range, petal: new Color(artFlowers[chapter.flower]) })),
     });
@@ -100,7 +101,7 @@ export default function FlowerJourney({ runtimeRef, actions, reducedMotion, debu
       .normalize()
       .setY(Math.tan(MathUtils.degToRad(MESSAGE_ELEVATION_DEG)))
       .normalize();
-    return { path, clearing, exclude: [clearing], terrain, textDirection };
+    return { path, clearing, exclude: [clearing], terrain, textDirection, leaf };
   }, [reference.ground, reference.path]);
 
   /** Costura mano ↔ ramo ↔ polen: anclajes, flores recogidas y cómo se toca el ramo. */
@@ -135,7 +136,7 @@ export default function FlowerJourney({ runtimeRef, actions, reducedMotion, debu
         cloudOctaves={tier === "low" ? 2 : 3}
         clearDirection={world.textDirection}
       />
-      <Mountains live={live} shading={shading} eyeHeight={journey.camera.eyeHeight} />
+      <Mountains live={live} shading={shading} eyeHeight={journey.camera.eyeHeight} leaf={world.leaf} />
       <Lighting live={live} shadowMapSize={settings.shadowMapSize} lightDirection={JOURNEY_LIGHT_DIRECTION} shading={shading} />
       <Ground live={live} shading={shading} terrain={world.terrain} />
       <Path

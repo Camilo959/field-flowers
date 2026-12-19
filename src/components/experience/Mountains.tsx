@@ -2,7 +2,7 @@
 
 import { useFrame } from "@react-three/fiber";
 import { useMemo } from "react";
-import { BufferAttribute, BufferGeometry } from "three";
+import { BufferAttribute, BufferGeometry, type Color } from "three";
 import type { LiveAtmosphere } from "@/engine/atmosphere";
 import { buildMountains, MOUNTAIN_LAYERS } from "@/engine/mountains";
 import { createMountainMaterial, updateMountainMaterial } from "@/engine/shading/mountains";
@@ -13,13 +13,15 @@ interface Props {
   live: LiveAtmosphere;
   shading: WorldShading;
   eyeHeight: number;
+  /** Token `leaf` (lineal): el verde de las laderas cercanas (Pulido 2). */
+  leaf: Color;
 }
 
 /**
  * Montañas del fondo (pulido 1, D-084): 3 capas low-poly en una sola malla y
  * una draw call, sin sombras. El terreno, más cercano, tapa su pie.
  */
-export function Mountains({ live, shading, eyeHeight }: Props) {
+export function Mountains({ live, shading, eyeHeight, leaf }: Props) {
   const geometry = useMemo(() => {
     const built = buildMountains(eyeHeight);
     const mesh = new BufferGeometry();
@@ -37,7 +39,7 @@ export function Mountains({ live, shading, eyeHeight }: Props) {
   useDisposeOnChange(materials);
 
   useFrame(() => {
-    updateMountainMaterial(material, live);
+    updateMountainMaterial(material, live, leaf);
   });
 
   // Siguen a la cámara en el vertex shader: el culling de three no sabría dónde están.

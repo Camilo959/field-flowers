@@ -20,10 +20,16 @@ export interface MountainLook {
   aerialPerFog: number;
   /** Bruma del valle hacia el pie de cada capa. */
   mist: number;
-  /** Cuánto `ground` entra en la silueta cercana (el resto es `shadowTint`). */
-  nearGround: number;
+  /**
+   * Silueta cercana (Pulido 2): `ground` girado hacia `leaf` (la ladera verde en
+   * sombra de las refs. 3/4) con un poco de `shadowTint`.
+   */
+  nearLeaf: number;
+  nearShade: number;
   /** Cuánto `skyTop` entra en las siluetas: el azul de la lejanía. */
   nearSky: number;
+  /** Cuánto `ground` entra en la silueta lejana (Pulido 2: laderas verdes, refs. 3/4). */
+  farGround: number;
   /** Luz del sol en las facetas que lo miran. */
   light: number;
   /** Borde de luz en las crestas, mirando hacia el sol. */
@@ -31,12 +37,14 @@ export interface MountainLook {
 }
 
 export const MOUNTAIN_LOOK: MountainLook = {
-  aerial: [0.2, 0.4, 0.58],
+  aerial: [0.08, 0.22, 0.45],
   aerialPerFog: 0.025,
-  mist: 0.8,
-  nearGround: 0.45,
-  nearSky: 0.35,
-  light: 0.55,
+  mist: 0.7,
+  nearLeaf: 0.75,
+  nearShade: 0.12,
+  nearSky: 0.15,
+  farGround: 0.35,
+  light: 0.45,
   rim: 0.6,
 };
 
@@ -104,14 +112,15 @@ void main() {
   vec3 n = normalize( cross( dFdx( vWorld ), dFdy( vWorld ) ) );
   if ( dot( n, dir ) > 0.0 ) n = -n;
   float lit = max( dot( n, uSunDir ), 0.0 );
-  vec3 col = mix( uNear, uFar, vLayer * 0.5 );
+  // Capa media más cerca del verde de la cercana (0, 0.25, 1): solo la del fondo es bruma.
+  vec3 col = mix( uNear, uFar, vLayer * vLayer * 0.25 );
   col = col * ( 0.8 + uLight * lit );
   vec3 haze = ffHaze( uFog, dir );
   col = mix( col, haze, clamp( ffPick( uAerial, vLayer ), 0.0, 0.95 ) );
   // Bruma de valle: el pie se funde con las colinas en niebla. Va por elevación
   // (no por capa): el terreno corta cada capa a una altura distinta y así no
   // queda una línea dura donde la tapa.
-  float valley = 1.0 - smoothstep( 0.012, 0.05, dir.y );
+  float valley = 1.0 - smoothstep( 0.008, 0.036, dir.y );
   col = mix( col, haze, valley * uMist );
   // Crestas a contraluz.
   float rim = smoothstep( 0.8, 1.0, vRidge ) * pow( max( dot( dir, uSunDir ), 0.0 ), 5.0 );
@@ -159,16 +168,20 @@ const SCRATCH = new Color();
 export function updateMountainMaterial(
   material: ShaderMaterial,
   live: LiveAtmosphere,
+  /** Token `leaf` (lineal): el verde de hoja de la config. */
+  leaf: Color,
   look: MountainLook = MOUNTAIN_LOOK,
 ): void {
   const u = material.uniforms as MountainUniforms;
   const fog = deriveHorizonFog(live, u.uFog.value);
-  // Lejana: la bruma del horizonte con algo del azul del cenit (antes de pasar a sRGB).
-  SCRATCH.copy(fog).lerp(live.skyTop, look.nearSky).getRGB(u.uFar.value, SRGBColorSpace);
+  // Lejana: la bruma del horizonte con algo del verde del suelo y del azul del
+  // cenit (antes de pasar a sRGB).
+  SCRATCH.copy(fog).lerp(live.ground, look.farGround).lerp(live.skyTop, look.nearSky).getRGB(u.uFar.value, SRGBColorSpace);
   fog.getRGB(u.uFog.value, SRGBColorSpace);
-  // Cercana: silueta fría entre la sombra y el suelo, con el azul del cielo.
-  SCRATCH.copy(live.shadowTint)
-    .lerp(live.ground, look.nearGround)
+  // Cercana: ladera verde (el suelo) con un poco de sombra y del azul del cielo.
+  SCRATCH.copy(live.ground)
+    .lerp(leaf, look.nearLeaf)
+    .lerp(live.shadowTint, look.nearShade)
     .lerp(live.skyTop, look.nearSky)
     .getRGB(u.uNear.value, SRGBColorSpace);
   live.sun.getRGB(u.uLight.value, SRGBColorSpace);
