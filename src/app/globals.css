@@ -81,6 +81,24 @@ main {
 }
 
 /*
+ * Girasol de la pantalla de carga (Pulido 3): cada pétalo sale cerrado y girado
+ * hacia el centro y se abre. El origen (0 0) es el centro de la flor en el SVG.
+ */
+@keyframes ff-bloom {
+  from {
+    opacity: 0.55;
+    transform: rotate(-38deg) scale(0.34, 0.22);
+  }
+}
+
+/* La cabeza del girasol gira muy despacio mientras espera. */
+@keyframes ff-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/*
  * Cielo de la intro en CSS (pantalla de carga y fallback sin WebGL). Las mismas
  * 3 paradas que el cielo 3D (pulido 1, D-082): cenit → banda dorada (`skyHorizon`
  * hacia `sun`) → horizonte, mezcladas en lineal. En sRGB, naranja ↔ azul pasa por

@@ -153,6 +153,7 @@ export const journey: JourneyConfig = {
 
   copy: {
     introTitle: "¿Me das la mano?",
+    loadingLabel: "Cultivando flores…",
     // Elegido por el autor (2026-12-15).
     finalMessage:
       "Para Yuli: que nuestro amor siga floreciendo como un campo de flores, cada año más alegre, más fuerte, lleno de vida y de aprendizajes.",

@@ -80,6 +80,8 @@ export interface JourneyConfig {
   finale: { atmosphere: Atmosphere };
   copy: {
     introTitle: string;
+    /** Línea de la pantalla de carga (Pulido 3), bajo la flor que se abre. */
+    loadingLabel: string;
     finalMessage: string;
     restartLabel: string;
     pauseHintDesktop: string;

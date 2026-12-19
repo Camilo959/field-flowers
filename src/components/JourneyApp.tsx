@@ -45,6 +45,9 @@ const COLOR_VARS = {
   "--c-sky-top": journey.chapters[0].atmosphere.skyTop,
   "--c-sky-horizon": journey.chapters[0].atmosphere.skyHorizon,
   "--c-sun": journey.chapters[0].atmosphere.sun,
+  "--c-petal": artFlowers.sunflower,
+  "--c-seed": artFlowers.sunflowerCenter,
+  "--c-stem": artFlowers.stem,
 } as CSSProperties;
 
 /**
@@ -182,7 +185,7 @@ export function JourneyApp() {
           onReady={handleWorldReady}
         />
         <Vignette />
-        <LoadingSky ready={worldReady} />
+        <LoadingSky ready={worldReady} label={journey.copy.loadingLabel} />
       </WorldErrorBoundary>
 
       <Intro
