@@ -228,7 +228,7 @@ interface Props {
  * El mensaje final escrito en el cielo, sobre el ramo (H7): sin caja ni modal,
  * fijo en el mundo frente a la cámara quieta del final. Aparece por palabras al
  * terminar de brotar el ramo y se queda. Tipografía del proyecto vía troika
- * (SDF), halo en `Shade` como el `text-shadow` del 2D.
+ * (SDF), halo en `textShade` como el `text-shadow` del 2D.
  */
 export function SkyMessage({ runtimeRef, config, path, reducedMotion, hideFill, boxRef }: Props) {
   const message = config.copy.finalMessage;
@@ -381,7 +381,7 @@ export function SkyMessage({ runtimeRef, config, path, reducedMotion, hideFill, 
         material={material}
         outlineWidth={0}
         outlineBlur="45%"
-        outlineColor={config.finale.atmosphere.shadowTint}
+        outlineColor={artFlowers.textShade}
         outlineOpacity={0.55}
         sdfGlyphSize={64}
         frustumCulled={false}

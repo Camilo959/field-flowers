@@ -40,6 +40,7 @@ const COLOR_VARS = {
   "--c-ink": artFlowers.textOnSky,
   "--c-scrim": artFlowers.textScrim,
   "--c-shade": journey.finale.atmosphere.shadowTint,
+  "--c-text-shade": artFlowers.textShade,
   "--c-veil": journey.finale.atmosphere.skyTop,
   "--c-sky-top": journey.chapters[0].atmosphere.skyTop,
   "--c-sky-horizon": journey.chapters[0].atmosphere.skyHorizon,

@@ -28,7 +28,7 @@ const SLOTS = [
 
 /**
  * Frases del ramo (Pulido 2), en 2D porque troika no pinta emojis de color.
- * Sin caja: marfil con halo en `Shade` y un scrim elíptico difuminado detrás,
+ * Sin caja: marfil con halo en `textShade` (azul noche) y un scrim elíptico difuminado detrás,
  * como el mensaje. Flotan y se desvanecen en ~2.8 s (con `prefers-reduced-motion`,
  * solo fundido). Como mucho 2 a la vez: la anterior se va en 300 ms.
  */
@@ -53,7 +53,7 @@ export function BouquetPhrases({ phrases, shown, onDone }: Props) {
           >
             <p
               onAnimationEnd={() => onDone(item.id)}
-              className="relative isolate animate-[ff-phrase-float_2.8s_ease-out_forwards] font-body text-[clamp(1.2rem,2.3vw,1.6rem)] font-medium leading-snug text-(--c-ink) [text-shadow:0_0_2px_var(--c-shade),0_0_6px_var(--c-shade),0_0_12px_var(--c-shade),0_0_22px_var(--c-shade),0_0_40px_var(--c-shade)] before:absolute before:-inset-x-[2.2em] before:-inset-y-[1.6em] before:-z-10 before:bg-[radial-gradient(closest-side,var(--c-scrim),transparent)] before:content-[''] motion-reduce:animate-[ff-phrase-fade_2.8s_ease-out_forwards]"
+              className="relative isolate animate-[ff-phrase-float_2.8s_ease-out_forwards] font-body text-[clamp(1.2rem,2.3vw,1.6rem)] font-medium leading-snug text-(--c-ink) [text-shadow:0_0_2px_var(--c-text-shade),0_0_6px_var(--c-text-shade),0_0_12px_var(--c-text-shade),0_0_22px_var(--c-text-shade),0_0_40px_var(--c-text-shade)] before:absolute before:-inset-x-[2.2em] before:-inset-y-[1.6em] before:-z-10 before:bg-[radial-gradient(closest-side,var(--c-scrim),transparent)] before:content-[''] motion-reduce:animate-[ff-phrase-fade_2.8s_ease-out_forwards]"
             >
               {phrase.text}{" "}
               <span className="whitespace-nowrap [text-shadow:none]">{phrase.emoji}</span>

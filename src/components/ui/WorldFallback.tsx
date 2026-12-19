@@ -11,7 +11,7 @@ interface FallbackProps {
 export function WorldFallback({ message }: FallbackProps) {
   return (
     <div className="absolute inset-0 flex items-center justify-center bg-ff-sky px-8">
-      <p className="relative isolate max-w-[34ch] text-center font-message text-[clamp(1.25rem,4.4vw,2.4rem)] italic leading-snug text-(--c-ink) [text-shadow:0_1px_3px_color-mix(in_srgb,var(--c-shade)_80%,transparent)]">
+      <p className="relative isolate max-w-[34ch] text-center font-message text-[clamp(1.25rem,4.4vw,2.4rem)] italic leading-snug text-(--c-ink) [text-shadow:0_1px_3px_color-mix(in_srgb,var(--c-text-shade)_80%,transparent)]">
         <span aria-hidden className="absolute -inset-x-10 -inset-y-8 -z-10 rounded-[50%] bg-(--c-scrim) blur-[30px]" />
         {message}
       </p>

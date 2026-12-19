@@ -77,7 +77,10 @@ export const artFlowers = {
   glove: "#FFFBF0",
   cuff: "#EDD9B4",
   textOnSky: "#FFFBF0",
-  textScrim: "rgba(46,36,71,.55)",
+  // Pulido 3 (D-092): fondo y halo del texto en el azul noche del cielo (`skyTop` del
+  // final, #24306A), no en el berenjena de `shadowTint`, que sigue en las sombras 3D.
+  textScrim: "rgba(36,48,106,.65)",
+  textShade: artAtmospheres.finale.skyTop,
 } as const;
 
 export const journey: JourneyConfig = {
