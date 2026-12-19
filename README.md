@@ -78,7 +78,7 @@ Si no existen, la experiencia sigue en silencio en ese momento.
 
 ## Desplegar
 
-El repo privado de GitHub está conectado a Vercel: **cada push a `main` despliega
+El repo público de GitHub está conectado a Vercel: **cada push a `main` despliega
 producción solo**. Para cambiar el mensaje:
 
 ```bash

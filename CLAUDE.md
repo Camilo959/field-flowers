@@ -118,5 +118,5 @@ mano ≤3000. Multiplicador de cantidad: high 1.0 / medium 0.5 / low 0.35
 Paleta y tipografía ya están **cerradas** (H0.1, derivadas de las referencias).
 No queda ningún `PROVISIONAL(art)` en el código (los metadatos se cerraron en H10).
 
-Despliegue: repo privado de GitHub conectado a Vercel; cada push a `main`
-publica producción (H10, D-081).
+Despliegue: repo **público** de GitHub (decisión del autor) conectado a Vercel;
+cada push a `main` publica producción (H10, D-081).

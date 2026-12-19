@@ -302,4 +302,4 @@ Pendientes que dejó la sesión 6 (D-075, D-076), ya resueltos:
       cielo de la intro, probado sin WebGL (D-080)
 - [x] README final: qué es, cómo correrlo, cómo cambiar texto y colores, cómo
       desplegar
-- [x] GitHub (privado) + Vercel: cada push a `main` despliega (D-081)
+- [x] GitHub (público) + Vercel: cada push a `main` despliega (D-081)

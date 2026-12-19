@@ -1448,9 +1448,12 @@ final además es rosado frente a un horizonte naranja.
 - **`noindex` en tres capas**: meta `robots` + `googleBot` (`noindex,
   nofollow, nocache`), `robots.ts` (`Disallow: /`) y cabecera `X-Robots-Tag`
   en `next.config.ts` para todo, assets incluidos.
-- **Despliegue**: repo **privado** de GitHub y Vercel conectado a él. Cada
+- **Despliegue**: repo **público** de GitHub y Vercel conectado a él. Cada
   push a `main` publica producción, y otras ramas dan vistas previas. La rama
   local pasa de `master` a `main`. Sin variables de entorno.
+  - *Corrección (Pulido 2, 2026-12-18)*: aquí decía «privado». El repo es
+    **público** por decisión del autor. No cambia nada del despliegue: el
+    `noindex` sigue igual y no hay secretos en el repo (ver la línea siguiente).
 - **Antes de subir**: `git ls-files` + `git grep` de secretos, sin
   resultados. `.claude/settings.local.json` queda en `.gitignore`, igual que
   `.env*` y `.vercel`. La copia aislada vive fuera del repo.
