@@ -1937,6 +1937,99 @@ base y nuevo alternados, sin capturas (método de D-087):
   60 / 60 sin frames > 50 ms en ese tramo). `Precompile` ya dibuja todo con
   todo visible, así que no es una compilación tardía. Queda como P-7.
 
+## 2026-12-19 · Pulido 3 (después de `pulido-2`)
+
+Mismo método que Pulido 1 y 2: producción en la copia aislada (D-034), con el
+`npm run dev` del autor abierto en `:3000` sin tocar. Base = build de
+`pulido-2` en `:3319`, nuevo en `:3318`, Chrome headless con GPU real (ANGLE
+D3D11). Hojas en `docs/captures/pulido3/`. El autor autorizó editar
+`journey.config.ts` en esta sesión.
+
+### D-092 · Fondo y halo del texto en azul noche
+
+**Problema.** El scrim del texto (`textScrim`, `rgba(46,36,71,.55)`) y el halo
+de las letras (`--c-shade` = `shadowTint` del final, `#2E2447`) eran berenjena.
+Contra el cielo índigo de D-082, se leían como una mancha morada.
+
+**Color.** El `skyTop` del final (`#24306A`), que ya está en la paleta. No hay
+colores nuevos.
+
+- `textScrim`: `rgba(36,48,106,.65)`. Es más claro que el berenjena (L 0.035
+  frente a 0.023), así que la opacidad sube de 0.55 a 0.65.
+- Token nuevo `artFlowers.textShade = artAtmospheres.finale.skyTop`: una
+  referencia, no un hex. En la UI 2D es `--c-text-shade`.
+- **`shadowTint` no cambia.** Sigue en las sombras 3D, el guante, las montañas,
+  la viñeta y los paneles de debug (`--c-shade`).
+- Usan el azul noche:
+  - el halo del título de la intro, de las frases del ramo y del fallback sin
+    WebGL;
+  - el `outlineColor` del mensaje 3D (`SkyMessage`); su bruma ya leía
+    `textScrim`.
+- **No** cambian las etiquetas pequeñas (pista del ramo, «Volver a empezar»,
+  silencio y pausa): siguen en `--c-shade`, fuera del alcance y sin medir.
+- `ART_DIRECTION.md` §3, §3a y §3b siguen mostrando el scrim viejo. No se tocó
+  sin permiso del autor (CLAUDE.md): queda pendiente actualizarlo.
+
+**Contraste** (texto marfil frente al fondo real; producción; métodos de D-070,
+D-087 y D-088). No hizo falta ninguna ronda: con 0.65 todo pasa a la primera y
+nada baja.
+
+| Texto | Método | Antes (`pulido-2`) | Después |
+|---|---|---|---|
+| Intro, 1600 × 1000 high | p5 de la caja, sin texto ni halo | 4.61 | **4.83** |
+| Intro, 390 × 844 low | ídem | 4.63 | **4.65** |
+| Mensaje final, high | `?debug&msg=bg`, p5 de la caja | 6.14 | **6.30** |
+| Mensaje final, 390 low | ídem | 7.26 | **7.39** |
+| Frases, high | p5 de los glifos, animación pausada (8 toques) | 5.11–12.82 | **5.22–11.37** |
+| Frases, 390 low | ídem | 5.02–6.60 | **5.70–9.51** |
+
+- La base reproduce las cifras de D-087 (4.60 / 4.64 / 6.13 / 7.27).
+- Las frases salen al azar, así que se dan rangos. Las cifras «después» juntan
+  dos corridas de 4 toques.
+- Hojas: `pulido3-intro`, `pulido3-mensaje` y `pulido3-frases`.
+
+### D-093 · Pantalla de carga: un girasol que se abre
+
+`ui/LoadingSky.tsx` (Pulido 3).
+
+- **Girasol en SVG**: 12 pétalos en `--c-petal` (`artFlowers.sunflower`), el
+  disco en `--c-seed` (`sunflowerCenter`) y un tallo con hoja en `--c-stem`
+  (`stem`). Sin hex nuevos.
+- **Apertura**: cada pétalo sale cerrado y girado hacia el centro, con
+  `@keyframes ff-bloom` (−38°, escala 0.34 × 0.22, opacidad 0.55). Se abre en
+  3.6 s, en espiral (90 ms entre pétalos), y queda abierto. La cabeza gira muy
+  despacio (`ff-turn`, 40 s por vuelta).
+  - Con `prefers-reduced-motion` (`motion-safe:`) no hay animación: la flor
+    está abierta y quieta.
+- **Texto**: «Cultivando flores…» en `copy.loadingLabel` (contrato nuevo en
+  `types/journey.ts`), en `font-body` marfil, con el halo en `--c-text-shade`
+  y un scrim radial azul noche, difuminado y con caída larga.
+- **Accesibilidad**: la capa visual es `aria-hidden`. Hay un `<p role="status"
+  aria-live="polite">` (sr-only) que se vacía con `ready`: se anuncia la carga y
+  no se lee después de disolverse.
+- **Tiempo**: sin barra, sin porcentaje y sin retrasos. Se disuelve con
+  `onReady`, como en H10.
+
+**Rondas** (carga frenada por CDP: `Emulation.setCPUThrottlingRate` × 6 en
+escritorio y × 20 a 390, más red lenta; sin código de depuración en la app):
+
+| Ronda | Cambio | Línea, p5 de la caja (1600 / 390) |
+|---|---|---|
+| R1 | Grupo al 40 %, scrim `--c-scrim` | 2.88 / — (en el tramo claro del degradado) |
+| R2 | Al 34 %, centro al 80 % | 6.16 / 6.07, pero el scrim era una elipse con borde: mancha |
+| R3 | Scrim más ancho y difuminado (`blur` 10 px) | 3.50 / 3.32 |
+| **Final** | Al 31 %, centro al 90 % → 66 % → 22 % → transparente, con `blur` | **4.80 / 4.58** |
+
+Hoja: `pulido3-carga` (capullo → abriéndose → abierta, 390 y reduced-motion).
+
+### D-094 · Velo del reinicio: el cielo de la intro
+
+`TransitionVeil` se fundía al azul plano del final (`--c-veil`). Ahora usa
+`bg-ff-sky`: el mismo degradado de la intro y de la pantalla de carga.
+«Volver a empezar» se lee como volver al principio. Mismos tiempos: 900 ms, y
+300 ms con `prefers-reduced-motion`. `--c-veil` ya no se usa y se borra.
+Hoja: `pulido3-velo-tira` (antes y después, del clic a la intro).
+
 ---
 
 ## Pendiente de decisión
