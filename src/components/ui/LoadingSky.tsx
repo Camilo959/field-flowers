@@ -13,7 +13,7 @@ export function LoadingSky({ ready }: Props) {
   return (
     <div
       aria-hidden
-      className={`pointer-events-none absolute inset-0 bg-linear-to-b from-(--c-sky-top) from-15% to-(--c-sky-horizon) transition-opacity duration-[1400ms] ease-out motion-reduce:duration-300 ${
+      className={`pointer-events-none absolute inset-0 bg-ff-sky transition-opacity duration-[1400ms] ease-out motion-reduce:duration-300 ${
         ready ? "opacity-0" : "opacity-100"
       }`}
     >

@@ -3,7 +3,7 @@
 import { PerformanceMonitor } from "@react-three/drei";
 import { Canvas } from "@react-three/fiber";
 import { useCallback, useMemo, useRef, useState, type RefObject } from "react";
-import { Color, Vector3 } from "three";
+import { Color, MathUtils, Vector3 } from "three";
 import { artFlowers, journey } from "@/content/journey.config";
 import { createLiveAtmosphere } from "@/engine/atmosphere";
 import { createJourneyPath } from "@/engine/pathCurve";
@@ -17,7 +17,7 @@ import type { JourneyActions, JourneyRuntime } from "@/hooks/useJourney";
 import { debugHideMessageFill } from "@/engine/debugParams";
 import { AtmosphereDriver } from "./AtmosphereDriver";
 import { Bouquet } from "./bouquet/Bouquet";
-import { SkyMessage, type MessageBox } from "./bouquet/SkyMessage";
+import { MESSAGE_ELEVATION_DEG, SkyMessage, type MessageBox } from "./bouquet/SkyMessage";
 import { DebugProbe } from "./DebugProbe";
 import { Field } from "./Field";
 import { FirstPersonRig } from "./FirstPersonRig";
@@ -27,6 +27,7 @@ import { JourneyHand } from "./hand/JourneyHand";
 import { handoffDistance } from "./handoffMotion";
 import { JourneyDirector } from "./JourneyDirector";
 import { Lighting } from "./Lighting";
+import { Mountains } from "./Mountains";
 import { Path } from "./Path";
 import { Pollen } from "./Pollen";
 import { Precompile } from "./Precompile";
@@ -91,7 +92,15 @@ export default function FlowerJourney({ runtimeRef, actions, reducedMotion, debu
       dry: new Color(reference.path),
       regions: journey.chapters.map((chapter) => ({ range: chapter.range, petal: new Color(artFlowers[chapter.flower]) })),
     });
-    return { path, clearing, exclude: [clearing], terrain };
+    // Hueco sin nubes (D-083): el título de la intro y el mensaje final están a
+    // la misma altura (~17°) y el camino empieza y acaba mirando casi igual
+    // (−Z): un solo hueco, en el rumbo medio, sirve a los dos.
+    const start = path.tangentAt(0, new Vector3());
+    const textDirection = new Vector3(start.x + tangent.x, 0, start.z + tangent.z)
+      .normalize()
+      .setY(Math.tan(MathUtils.degToRad(MESSAGE_ELEVATION_DEG)))
+      .normalize();
+    return { path, clearing, exclude: [clearing], terrain, textDirection };
   }, [reference.ground, reference.path]);
 
   /** Costura mano ↔ ramo ↔ polen: anclajes, flores recogidas y cómo se toca el ramo. */
@@ -118,7 +127,15 @@ export default function FlowerJourney({ runtimeRef, actions, reducedMotion, debu
       <FirstPersonRig runtimeRef={runtimeRef} path={world.path} config={journey} reducedMotion={reducedMotion} />
       <WindClock wind={wind} runtimeRef={runtimeRef} gustSec={journey.timing.transitionSec} />
 
-      <Sky live={live} sunDirection={JOURNEY_SUN_DIRECTION} shading={shading} glowReference={reference.sunIntensity} />
+      <Sky
+        live={live}
+        sunDirection={JOURNEY_SUN_DIRECTION}
+        shading={shading}
+        glowReference={reference.sunIntensity}
+        cloudOctaves={tier === "low" ? 2 : 3}
+        clearDirection={world.textDirection}
+      />
+      <Mountains live={live} shading={shading} eyeHeight={journey.camera.eyeHeight} />
       <Lighting live={live} shadowMapSize={settings.shadowMapSize} lightDirection={JOURNEY_LIGHT_DIRECTION} shading={shading} />
       <Ground live={live} shading={shading} terrain={world.terrain} />
       <Path

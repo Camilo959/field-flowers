@@ -30,7 +30,7 @@ import { handoffDistance } from "../handoffMotion";
 const MESSAGE_FONT = "/fonts/newsreader-italic-400.woff";
 /** Distancia del texto a la cámara final (m) y altura angular de su centro sobre el horizonte. */
 const DISTANCE_M = 9;
-const ELEVATION_DEG = 17;
+export const MESSAGE_ELEVATION_DEG = 17;
 /** Tamaño del texto como fracción del alto visible a esa distancia (≈ 31 px a 1000 px de alto). */
 const EM_OF_VIEW = 0.031;
 /** Ancho máximo: ~34 caracteres (ART_DIRECTION §7) y nunca más que esta fracción del ancho visible. */
@@ -274,7 +274,7 @@ export function SkyMessage({ runtimeRef, config, path, reducedMotion, hideFill, 
     const position = eye
       .clone()
       .addScaledVector(forward, DISTANCE_M)
-      .setY(eye.y + DISTANCE_M * Math.tan(MathUtils.degToRad(ELEVATION_DEG)));
+      .setY(eye.y + DISTANCE_M * Math.tan(MathUtils.degToRad(MESSAGE_ELEVATION_DEG)));
     return { eye, position, distance: position.distanceTo(eye) };
   }, [path, config.timing.walkSec, config.camera.eyeHeight]);
 

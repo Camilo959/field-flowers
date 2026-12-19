@@ -4,7 +4,9 @@ import type { Atmosphere, JourneyConfig } from "@/types/journey";
  * Paleta y atmósferas derivadas de `docs/references-img/` por colorimetría
  * (k-means k=8, semilla 7) — ver `docs/ART_PROPOSAL.md` y `docs/ART_DIRECTION.md`.
  * 6 colores base + `shadowTint`. Rampa continua, sin saltos entre capítulos:
- * `fogDensity` .016→.030 y `sunIntensity` 2.6→1.35.
+ * `fogDensity` .016→.030 y `sunIntensity` 2.6→1.35. Pulido 1 (D-082): el cielo
+ * sube de un horizonte naranja-dorado a un índigo profundo (refs. 4 y 5), sin
+ * colores base nuevos.
  */
 export const artAtmospheres: {
   chapter1: Atmosphere;
@@ -13,10 +15,10 @@ export const artAtmospheres: {
   finale: Atmosphere;
 } = {
   chapter1: {
-    skyTop: "#5B4D88",
-    skyHorizon: "#F7B267",
-    sun: "#FFD666",
-    fog: "#F4C7A1",
+    skyTop: "#30509A",
+    skyHorizon: "#FDA74A",
+    sun: "#FFD45E",
+    fog: "#F6C58E",
     fogDensity: 0.016,
     ground: "#7E9648",
     path: "#DDB07D",
@@ -25,10 +27,10 @@ export const artAtmospheres: {
     ambientIntensity: 0.5,
   },
   chapter2: {
-    skyTop: "#554A82",
-    skyHorizon: "#F6A76B",
-    sun: "#FFD166",
-    fog: "#F1BE97",
+    skyTop: "#2E4B93",
+    skyHorizon: "#FB9D47",
+    sun: "#FFD05E",
+    fog: "#F3BB86",
     fogDensity: 0.018,
     ground: "#819A4C",
     path: "#D6A878",
@@ -37,10 +39,10 @@ export const artAtmospheres: {
     ambientIntensity: 0.55,
   },
   chapter3: {
-    skyTop: "#484074",
-    skyHorizon: "#EE9253",
-    sun: "#FFCB66",
-    fog: "#E6AC85",
+    skyTop: "#2A4487",
+    skyHorizon: "#F58C40",
+    sun: "#FFC95C",
+    fog: "#ECA87A",
     fogDensity: 0.022,
     ground: "#71813E",
     path: "#C79C6E",
@@ -49,10 +51,10 @@ export const artAtmospheres: {
     ambientIntensity: 0.55,
   },
   finale: {
-    skyTop: "#3D3357",
-    skyHorizon: "#E8824F",
-    sun: "#FFC978",
-    fog: "#C99A95",
+    skyTop: "#24306A",
+    skyHorizon: "#EE7A3E",
+    sun: "#FFC56A",
+    fog: "#D99A7E",
     fogDensity: 0.03,
     ground: "#66763C",
     path: "#B78D66",

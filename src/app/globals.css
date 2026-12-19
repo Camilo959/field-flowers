@@ -45,3 +45,18 @@ main {
     transform: translate(-50%, -50%) scale(0.92);
   }
 }
+
+/*
+ * Cielo de la intro en CSS (pantalla de carga y fallback sin WebGL). Las mismas
+ * 3 paradas que el cielo 3D (pulido 1, D-082): cenit → banda dorada (`skyHorizon`
+ * hacia `sun`) → horizonte, mezcladas en lineal. En sRGB, naranja ↔ azul pasa por
+ * un gris malva. Variables `--c-*` de `JourneyApp`.
+ */
+@utility bg-ff-sky {
+  background-image: linear-gradient(
+    in srgb-linear to bottom,
+    var(--c-sky-top) 12%,
+    color-mix(in srgb-linear, var(--c-sky-horizon), var(--c-sun) 65%) 74%,
+    var(--c-sky-horizon)
+  );
+}
