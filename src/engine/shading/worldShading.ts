@@ -82,20 +82,46 @@ float ffShadowFade( const in float lit, const in vec4 coord ) {
 }
 `;
 
+/** Pétalos (D-085): cuánto se blanquea la luz, transmisión extra y borde a contraluz. */
+const PETAL_WHITEN = 0.5;
+const PETAL_GLOW = 1.6;
+const PETAL_RIM = 1.4;
+
 const TRANSMIT_GLSL = /* glsl */ `
 #ifdef FF_TRANSLUCENT
 uniform float uTranslucency;
+// Pétalo amarillo (pulido 1, D-085): peso 1 en tonos amarillo-naranja saturados
+// y con valor; 0 en hojas y briznas (verde: g > r) y en margaritas (blanco).
+float ffPetal( const in vec3 c ) {
+  float hi = max( c.r, max( c.g, c.b ) );
+  float lo = min( c.r, min( c.g, c.b ) );
+  float sat = ( hi - lo ) / max( hi, 1e-3 );
+  return smoothstep( 0.6, 0.9, sat ) * step( c.g, c.r ) * smoothstep( 0.08, 0.3, hi );
+}
+// El sol dorado sobre un pétalo dorado multiplica el amarillo dos veces y lo
+// vira a mostaza. En el pétalo, la luz se acerca a su gris de igual luminancia:
+// amarillo limón-dorado, como en la ref. 5.
+vec3 ffPetalLight( const in vec3 light, const in vec3 albedo ) {
+  float lum = dot( light, vec3( 0.2126, 0.7152, 0.0722 ) );
+  return mix( light, vec3( lum ), ${PETAL_WHITEN.toFixed(2)} * ffPetal( albedo ) );
+}
 // Contraluz: la luz que llega por la otra cara de la lámina la atraviesa. Con
 // \`flatShading\` la normal siempre mira a la cámara, así que "por detrás" es
 // dot(n, l) < 0. Más fuerte cuando se mira hacia el sol (dispersión hacia delante).
 // \`lit\` es la sombra proyectada: una lámina fina tapa su propia cara trasera en
 // el mapa de sombras, así que la sombra solo atenúa la luz que pasa, no la apaga.
 void ffTransmit( const in IncidentLight directLight, const in float lit, const in vec3 n, const in vec3 viewDir, const in PhysicalMaterial mat, inout ReflectedLight reflected ) {
+  float petal = ffPetal( mat.diffuseColor );
+  vec3 light = ffPetalLight( directLight.color, mat.diffuseColor );
   float back = saturate( - dot( n, directLight.direction ) );
   float toward = saturate( dot( - viewDir, directLight.direction ) );
   float scatter = 0.35 + 0.65 * toward * toward * toward;
-  float through = mix( 0.6, 1.0, lit );
-  reflected.directDiffuse += directLight.color * mat.diffuseColor * ( RECIPROCAL_PI * uTranslucency * back * scatter * through );
+  float through = mix( 0.6, 1.0, lit ) * RECIPROCAL_PI * uTranslucency;
+  // Un pétalo es más fino que una hoja: deja pasar más.
+  reflected.directDiffuse += light * mat.diffuseColor * ( through * back * scatter * ( 1.0 + ${PETAL_GLOW.toFixed(2)} * petal ) );
+  // Borde a contraluz: las caras vistas de canto, con el sol detrás, se encienden.
+  float edge = 1.0 - saturate( abs( dot( n, viewDir ) ) );
+  reflected.directDiffuse += light * mat.diffuseColor * ( through * petal * ${PETAL_RIM.toFixed(2)} * edge * edge * edge * toward * toward );
 }
 #endif
 `;
@@ -161,7 +187,7 @@ function patchedLightsChunk(): string {
       RE_DIRECT_CALL,
       // Translucidez con la luz sin sombrear (se relee de \`directionalLight\`) y la
       // sombra aparte. \`ffLit\` vuelve a 1 para la siguiente luz.
-      `${RE_DIRECT_CALL}\n\t\t#ifdef FF_TRANSLUCENT\n\t\t{ IncidentLight ffRaw; getDirectionalLightInfo( directionalLight, ffRaw ); ffTransmit( ffRaw, ffLit, geometryNormal, geometryViewDir, material, reflectedLight ); }\n\t\t#endif\n\t\tffLit = 1.0;`,
+      `#ifdef FF_TRANSLUCENT\n\t\tdirectLight.color = ffPetalLight( directLight.color, material.diffuseColor );\n\t\t#endif\n\t\t${RE_DIRECT_CALL}\n\t\t#ifdef FF_TRANSLUCENT\n\t\t{ IncidentLight ffRaw; getDirectionalLightInfo( directionalLight, ffRaw ); ffTransmit( ffRaw, ffLit, geometryNormal, geometryViewDir, material, reflectedLight ); }\n\t\t#endif\n\t\tffLit = 1.0;`,
     );
   lightsChunk = `float ffShade = 0.0;\nfloat ffLit = 1.0;\n${source.slice(0, start)}${patched}${source.slice(end)}`;
   return lightsChunk;
@@ -246,7 +272,7 @@ export function patchWorldShader(
 
 /** Clave de programa: una variante por combinación de defines. */
 export function worldProgramKey(options: WorldPatchOptions = {}): string {
-  return `ff-world-3:${options.translucency ? "t" : "-"}:${options.carpet ? `c${options.carpet.start}-${options.carpet.end}` : "-"}:${options.lift ? "l" : "-"}`;
+  return `ff-world-4:${options.translucency ? "t" : "-"}:${options.carpet ? `c${options.carpet.start}-${options.carpet.end}` : "-"}:${options.lift ? "l" : "-"}`;
 }
 
 /**

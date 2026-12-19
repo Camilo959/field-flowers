@@ -83,8 +83,8 @@ export interface FillLook {
 }
 
 export const FILL_LOOK: FillLook = {
-  shadowMix: 0.3,
-  skyWhiten: 0.55,
+  shadowMix: 0.4,
+  skyWhiten: 0.62,
   bounceWhiten: 0.4,
   bounceLevel: 0.45,
 };
