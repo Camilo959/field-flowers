@@ -3,12 +3,14 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { artFlowers, journey } from "@/content/journey.config";
+import { createPhraseBag, visitSeed, type PhraseBag } from "@/engine/bouquet/phrases";
 import { useAmbientAudio } from "@/hooks/useAmbientAudio";
 import { useCueSound } from "@/hooks/useCueSound";
 import { MOVING_STAGES, useJourney } from "@/hooks/useJourney";
 import { useDebugFlag, useMediaQuery } from "@/hooks/useMediaQuery";
 import { useWebGL } from "@/hooks/useWebGL";
 import { BouquetControls } from "./ui/BouquetControls";
+import { BouquetPhrases, type ShownPhrase } from "./ui/BouquetPhrases";
 import { DebugPanel } from "./ui/DebugPanel";
 import { FinalMessage } from "./ui/FinalMessage";
 import { Intro } from "./ui/Intro";
@@ -30,6 +32,8 @@ const VEIL_REDUCED_MS = 300;
 /** Mantener presionado en táctil: por debajo de esto es un toque, no una pausa. */
 const HOLD_TO_PAUSE_MS = 200;
 const HANDSHAKE_VIBRATION_MS = 25;
+/** Frases del ramo a la vez: la que llega y la que se está yendo. */
+const MAX_PHRASES = 2;
 
 /** Tokens de color para la UI 2D, como variables CSS (sin hex en `ui/`). */
 const COLOR_VARS = {
@@ -62,6 +66,10 @@ export function JourneyApp() {
   const [veiled, setVeiled] = useState(false);
   const veilTimer = useRef<number | null>(null);
   const holdTimer = useRef<number | null>(null);
+  /** Bolsa de frases del ramo: una por visita, sobrevive a «Volver a empezar». */
+  const phraseBag = useRef<PhraseBag | null>(null);
+  const phraseId = useRef(0);
+  const [phrases, setPhrases] = useState<ShownPhrase[]>([]);
 
   const handleBegin = useCallback(() => {
     audio.start();
@@ -72,6 +80,7 @@ export function JourneyApp() {
   const handleRestart = useCallback(() => {
     if (veilTimer.current !== null) return;
     setVeiled(true);
+    setPhrases([]);
     audio.stop();
     smellSound.stop();
     veilTimer.current = window.setTimeout(() => {
@@ -88,6 +97,16 @@ export function JourneyApp() {
     },
     [smellSound],
   );
+
+  // Cambia por toque, no por frame: estado de React.
+  const handleBouquetTap = useCallback(() => {
+    phraseBag.current ??= createPhraseBag(journey.copy.bouquetPhrases.length, visitSeed());
+    const next: ShownPhrase = { id: phraseId.current++, index: phraseBag.current.next(), leaving: false };
+    setPhrases((shown) => [...shown.slice(-(MAX_PHRASES - 1)).map((item) => ({ ...item, leaving: true })), next]);
+  }, []);
+  const handlePhraseDone = useCallback((id: number) => {
+    setPhrases((shown) => shown.filter((item) => item.id !== id));
+  }, []);
 
   // Escritorio: Espacio alterna la pausa.
   useEffect(() => {
@@ -183,7 +202,11 @@ export function JourneyApp() {
           hint={coarsePointer ? journey.copy.bouquetHintTouch : journey.copy.bouquetHintDesktop}
           onCue={actions.bouquetCue}
           onSmell={handleSmell}
+          onTap={handleBouquetTap}
         />
+      )}
+      {stage === "bouquet" && !veiled && (
+        <BouquetPhrases phrases={journey.copy.bouquetPhrases} shown={phrases} onDone={handlePhraseDone} />
       )}
       <RestartButton
         label={journey.copy.restartLabel}

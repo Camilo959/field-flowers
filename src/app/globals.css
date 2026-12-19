@@ -38,6 +38,40 @@ main {
   }
 }
 
+/* Frases del ramo (Pulido 2): aparecen, suben un poco y se desvanecen. */
+@keyframes ff-phrase-float {
+  from {
+    opacity: 0;
+    transform: translateY(0.6rem);
+  }
+  12% {
+    opacity: 1;
+  }
+  68% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-1.6rem);
+  }
+}
+
+/* Con `prefers-reduced-motion`: el mismo ritmo, solo fundido. */
+@keyframes ff-phrase-fade {
+  from {
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  68% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
 /* Sol de la pantalla de carga (H10): respira mientras llega el mundo 3D. */
 @keyframes ff-breathe {
   50% {

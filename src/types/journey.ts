@@ -38,6 +38,12 @@ export interface Chapter {
   caption?: string;
 }
 
+/** Frase que aparece al tocar el ramo (Pulido 2). El emoji va aparte: se pinta con la fuente del sistema. */
+export interface BouquetPhrase {
+  text: string;
+  emoji: string;
+}
+
 export interface JourneyConfig {
   recipient: { name: string };
   path: { controlPoints: Vec3[] };
@@ -85,5 +91,10 @@ export interface JourneyConfig {
     /** Pista discreta del ramo; se apaga con la primera interacción. */
     bouquetHintDesktop: string;
     bouquetHintTouch: string;
+    /**
+     * Frases al tocar el ramo (Pulido 2): una al azar por toque corto, sin
+     * repetir hasta que salgan todas y nunca dos iguales seguidas.
+     */
+    bouquetPhrases: BouquetPhrase[];
   };
 }

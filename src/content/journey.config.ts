@@ -161,5 +161,22 @@ export const journey: JourneyConfig = {
     bouquetLabel: "Ramo de flores. Mantén presionado para olerlo; arrastra o usa las flechas para girarlo.",
     bouquetHintDesktop: "Mantén presionado para oler · arrastra para girar",
     bouquetHintTouch: "Mantén presionado para oler · desliza para girar",
+    // Escritas por el autor (Pulido 2). Una al azar con cada toque corto al ramo.
+    bouquetPhrases: [
+      { text: "¡Ay Yuli!", emoji: "🥰" },
+      { text: "¡Amor!", emoji: "❤️" },
+      { text: "¡Eres muy bonita!", emoji: "😍🌻" },
+      { text: "¿Cierto que si?", emoji: "🥺💕" },
+      { text: "Amor, quiero helado.", emoji: "🍦💗" },
+      { text: "Noooooo, amor.", emoji: "😫💞" },
+      { text: "¡Amorcito!", emoji: "💖" },
+      { text: "Vamos a durar mucho mucho tiempo.", emoji: "💞🫶" },
+      { text: "Holaa, preciosaaa.", emoji: "😘" },
+      { text: "Te quiero mucho mi amorcito.", emoji: "💘" },
+      { text: "Buenas noches mi amor, que descanses.", emoji: "😴💗" },
+      { text: "Te mando muchos besos.", emoji: "😘💋" },
+      { text: "Noooo, amorcito, no te tocaba.", emoji: "😝💕" },
+      { text: "Muchas gracias mi amor.", emoji: "🤗💛" },
+    ],
   },
 };

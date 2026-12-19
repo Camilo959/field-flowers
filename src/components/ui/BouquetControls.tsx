@@ -18,6 +18,8 @@ interface Props {
   hint: string;
   onCue: (change: BouquetCueChange) => void;
   onSmell: (smelling: boolean) => void;
+  /** Toque corto: ni arrastre ni mantener para oler (Pulido 2, frases). */
+  onTap: () => void;
 }
 
 interface Gesture {
@@ -38,11 +40,12 @@ const ndc = (event: PointerEvent) => ({
 /**
  * El ramo como botón (H7), igual que la mano de la intro: el 3D queda detrás y
  * reacciona. Pasar el puntero o tocar mece la flor más cercana; mantener
- * presionado huele; arrastrar gira con límites. Con teclado: Enter o Espacio
- * mantenidos huelen y las flechas giran. Solo escribe refs (`onCue`): ningún
+ * presionado huele; arrastrar gira con límites; un toque corto suelta una
+ * frase (`onTap`). Con teclado, igual: Enter o Espacio cortos dan una frase,
+ * mantenidos huelen, y las flechas giran. Solo escribe refs (`onCue`): ningún
  * estado de React por frame.
  */
-export function BouquetControls({ label, hint, onCue, onSmell }: Props) {
+export function BouquetControls({ label, hint, onCue, onSmell, onTap }: Props) {
   const [touched, setTouched] = useState(false);
   const turn = useRef({ yaw: 0, pitch: 0 });
   const pokes = useRef(0);
@@ -114,13 +117,16 @@ export function BouquetControls({ label, hint, onCue, onSmell }: Props) {
     }
   };
 
-  const endGesture = (event: PointerEvent<HTMLButtonElement>) => {
+  const endGesture = (event: PointerEvent<HTMLButtonElement>, cancelled: boolean) => {
     const g = gesture.current;
     if (!g || g.id !== event.pointerId) return;
     gesture.current = null;
+    // Toque: soltó antes de que el temporizador empezara a oler y sin arrastrar.
+    const tapped = !cancelled && !g.dragging && !smelling.current;
     clearHold();
     setSmelling(false);
     if (g.touch) onCue({ hover: false });
+    if (tapped) onTap();
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
@@ -132,7 +138,9 @@ export function BouquetControls({ label, hint, onCue, onSmell }: Props) {
         if (!event.repeat) {
           pokes.current++;
           onCue({ pokes: pokes.current });
-          setSmelling(true);
+          // Como con el puntero: mantener huele; soltar antes es un toque.
+          clearHold();
+          holdTimer.current = window.setTimeout(() => setSmelling(true), BOUQUET_INPUT.holdToSmellMs);
         }
         break;
       case "ArrowLeft":
@@ -164,7 +172,10 @@ export function BouquetControls({ label, hint, onCue, onSmell }: Props) {
   const onKeyUp = (event: KeyboardEvent<HTMLButtonElement>) => {
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
+      const tapped = holdTimer.current !== null && !smelling.current;
+      clearHold();
       setSmelling(false);
+      if (tapped) onTap();
     }
   };
 
@@ -179,13 +190,14 @@ export function BouquetControls({ label, hint, onCue, onSmell }: Props) {
           if (!gesture.current) onCue({ hover: false });
         }}
         onPointerDown={onPointerDown}
-        onPointerUp={endGesture}
-        onPointerCancel={endGesture}
+        onPointerUp={(event) => endGesture(event, false)}
+        onPointerCancel={(event) => endGesture(event, true)}
         onKeyDown={onKeyDown}
         onKeyUp={onKeyUp}
         onFocus={() => onCue({ focus: true })}
         onBlur={() => {
           onCue({ focus: false });
+          clearHold();
           setSmelling(false);
         }}
         // Mismo trato que la mano de la intro: sin anillo en hover (reacciona el

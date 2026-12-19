@@ -79,6 +79,20 @@ export function validateConfig(config: JourneyConfig): void {
     }
   });
 
+  const phrases = config.copy.bouquetPhrases;
+  if (phrases.length < 2) {
+    problems.push(`${at(".copy.bouquetPhrases")} necesita al menos 2 frases (para no repetir seguidas), tiene ${phrases.length}`);
+  }
+  const seenPhrases = new Set<string>();
+  phrases.forEach((phrase, index) => {
+    const path = at(`.copy.bouquetPhrases[${index}]`);
+    const text = phrase.text.trim();
+    if (!text) problems.push(`${path}.text está vacío`);
+    if (!phrase.emoji.trim()) problems.push(`${path}.emoji está vacío`);
+    if (text && seenPhrases.has(text)) problems.push(`${path}.text = "${text}" está repetida`);
+    seenPhrases.add(text);
+  });
+
   if (problems.length > 0) {
     throw new ConfigError(problems);
   }
